@@ -68,7 +68,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.5 mm across, in a shell of under 100 µm.</p></section>
 
-<section class="s end"><p class="l">Squeeze too hard, and it heats up and pushes back.</p><p class="sub">Too gentle, and the 15 ns run out first. The pulse shape, the radius and every layer have to be right at the same time.</p></section>
+
 
 <section class="s two" data-k="search"><div><p class="l" id="nr">5,000 tries.</p><p class="sub">We didn't guess. An optimiser proposed designs and MULTI-IFE simulated each one, around the clock, on a gaming PC and a €4 cloud server.</p></div><div class="vis"><canvas id="cv-search"></canvas></div></section>
 
@@ -76,7 +76,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><div class="bars u"><div class="bar"><span>Water</span><i style="--w:1.1%;background:#777"></i><b>1&nbsp;g/cc</b></div><div class="bar"><span>Lead</span><i style="--w:12.5%;background:#aaa"></i><b>11&nbsp;g/cc</b></div><div class="bar"><span>Our fuel<small> · peak</small></span><i style="--w:100%;background:var(--uv)"></i><b>≈90&nbsp;g/cc</b></div></div><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
-<section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries <small>search</small></span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final <small>full fidelity</small></span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.5% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
+
 
 <section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside as a heat shield, carbon outside as the ablator. Then it shaped the pulse into Kidder's 1970s isentropic ramp.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
 
@@ -86,7 +86,7 @@ td.n{color:var(--dim);font-size:2cqw}
  <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
  <p class="sub">The language model proposes and explains. The simulation decides, and a human signs off before any compute is spent.</p></section>
 
-<section class="s two" data-k="scale"><div><p class="l">Add a machine, get more tries.</p><p class="sub">Every worker appends to one log. Last night: 7 workers on a PC and a €4 ARM server, matching bit for bit. Tomorrow: a cluster. Next: the agent picks its own hypotheses.</p></div><div class="vis dots" id="dots"></div></section>
+
 
 <section class="s end"><p class="xl">Ask it something.</p></section>
 
@@ -104,7 +104,7 @@ const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="
 {const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
 {const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
  res.innerHTML=[351,527,1053].map(w=>{const v=(SUB[w]||{}).rhoR||0;return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:var(${W[w][2]})"></i><b>${fmt(v,2)}</b></div>`}).join('')}
-dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
+if(window.dots)dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
 nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
 
 function ctx(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);return [x,r.width,r.height]}
