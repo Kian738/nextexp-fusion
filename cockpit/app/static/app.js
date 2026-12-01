@@ -4,10 +4,10 @@
 
   // ------------------------------------------------------------------ constants
   const ORANGE = '#FF4D1A';
-  const VIOLET = '#7B6CF6';
   const TEAL = '#2E8FA8';
-  const ICE = '#E5EBED';
   const STEEL = '#B7BECC';
+  // Shared helpers from tiles.js (loaded before this script).
+  const { ELEMENTS, WL_STYLE, elementTile, stackStrip, wlGlyph, wlChip } = window;
   const FONT = 'Aptos, "Helvetica Neue", Helvetica, Arial, sans-serif';
   const WLS = [351, 527, 1053];
   const DEFAULT_BUDGET = { 351: 1.0, 527: 1.5, 1053: 2.0 };
@@ -15,6 +15,8 @@
   const ID_RE = /^[A-Za-z0-9_-]+$/;
   const PCFG = { displayModeBar: false, responsive: true };
   const ANIM_FPS = 20;
+  const STAGNATION_WINDOW_NS = 0.15;   // flash length after the rho-R peak (display only)
+  const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const PULSE_FIELDS = {
     kidder: [
@@ -253,9 +255,53 @@
       ? PARAMS.materials.map(String) : ['Be', 'Al'];
   }
   function matColor(m) {
-    if (m === 'Be') return ICE;
-    if (m === 'Al') return VIOLET;
-    return STEEL;
+    return Object.prototype.hasOwnProperty.call(ELEMENTS, m) ? ELEMENTS[m].color : STEEL;
+  }
+
+  function decorateWavelengths() {
+    document.querySelectorAll('#f-wl button[data-wl], #lb-wl button[data-wl]').forEach((b) => {
+      const wl = Number(b.dataset.wl);
+      if (WL_STYLE[wl]) b.insertBefore(wlGlyph(wl), b.firstChild);
+    });
+  }
+
+  // rho-R hero: big monospaced number, gauge out to 1.0 g/cm2, count-up on change.
+  const heroPrev = new Map();
+  const heroRaf = new Map();
+  function paintHero(s, x) {
+    s.num.textContent = fmt(x, 3);
+    s.fill.style.width = (clamp(x, 0, 1) * 100).toFixed(2) + '%';
+    s.wrap.classList.toggle('glow', x > 0.9);
+  }
+  function rhorHero(key, value, compact) {
+    const v = isNum(value) ? value : null;
+    const num = h('span', { class: 'hero-val' }, '—');
+    const fill = h('span', { class: 'gauge-fill' });
+    const wrap = h('div', { class: 'hero-rhor' + (compact ? ' compact' : '') },
+      h('div', { class: 'hero-num' }, num, h('small', null, 'g/cm²')),
+      h('div', { class: 'gauge', role: 'meter', 'aria-label': 'ρR on a 0 to 1.0 g/cm² scale',
+        'aria-valuemin': '0', 'aria-valuemax': '1', 'aria-valuenow': v != null ? v.toFixed(3) : null },
+        fill, h('span', { class: 'gauge-tick', title: '0.9 g/cm²' })),
+      h('div', { class: 'gauge-scale', 'aria-hidden': 'true' }, h('span', null, '0'), h('span', null, '1.0 g/cm²')));
+    const s = { num: num, fill: fill, wrap: wrap };
+    if (v == null) return wrap;
+    const prev = heroPrev.get(key);
+    heroPrev.set(key, v);
+    cancelAnimationFrame(heroRaf.get(key) || 0);
+    heroRaf.delete(key);
+    if (REDUCED || prev === v) { paintHero(s, v); return wrap; }
+    // Count up from the previous value (or from 0 on first show) to the new one.
+    const from = prev != null ? prev : 0;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = clamp((now - t0) / 700, 0, 1);
+      paintHero(s, from + (v - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) heroRaf.set(key, requestAnimationFrame(step));
+      else heroRaf.delete(key);
+    };
+    paintHero(s, from);
+    heroRaf.set(key, requestAnimationFrame(step));
+    return wrap;
   }
 
   async function loadParams() {
@@ -311,13 +357,13 @@
     const chips = h('div', { class: 'chips' });
     for (const wl of WLS) {
       chips.appendChild(h('div', { class: 'chip' },
-        h('span', { class: 'chip-k' }, wl + ' nm budget'),
+        h('span', { class: 'chip-k' }, wlChip(wl, true), ' budget'),
         h('span', { class: 'chip-v' }, fmt(budgetMJ(wl), 1) + ' MJ')));
     }
     chips.appendChild(h('div', { class: 'chip' }, h('span', { class: 'chip-k' }, 'peak power limit'),
       h('span', { class: 'chip-v' }, fmt(pmaxTW(), 0) + ' TW')));
     chips.appendChild(h('div', { class: 'chip' }, h('span', { class: 'chip-k' }, 'ablator materials'),
-      h('span', { class: 'chip-v' }, materials().join(' · '))));
+      h('span', { class: 'chip-v tiles' }, materials().map((m) => elementTile(m, 44)))));
     extra.replaceChildren(chips);
   }
 
@@ -396,7 +442,7 @@
         'data-i': i, disabled: dis, title: title, 'aria-label': title }, txt);
       box.appendChild(h('div', { class: 'layer-row' },
         h('span', { class: 'layer-idx' }, String(i + 1)),
-        h('span', { class: 'layer-swatch', style: 'background:' + matColor(sel.value) }),
+        elementTile(sel.value, 44),
         sel,
         h('label', { class: 'layer-th-wrap thick' }, inp, h('span', { class: 'unit' }, 'µm')),
         h('div', { class: 'layer-btns' },
@@ -637,10 +683,9 @@
     svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: rdt * s, fill: 'none', stroke: '#fff',
       'stroke-width': 0.6, 'stroke-dasharray': '2 2', opacity: 0.6 }));
 
-    const item = (color, text) => h('div', { class: 'legend-item' },
-      h('span', { class: 'swatch', style: 'background:' + color }), h('span', null, text));
-    legend.appendChild(item(TEAL, 'DT  r = ' + fmt(rdt, 0) + ' µm'));
-    layers.forEach((l, i) => legend.appendChild(item(matColor(l.material),
+    const item = (node, text) => h('div', { class: 'legend-item' }, node, h('span', null, text));
+    legend.appendChild(item(elementTile('DT', 40), 'DT  r = ' + fmt(rdt, 0) + ' µm'));
+    layers.forEach((l, i) => legend.appendChild(item(elementTile(String(l.material), 40),
       (i + 1) + '. ' + l.material + '  ' + fmt(l.thickness_um, 1) + ' µm')));
     legend.appendChild(h('div', { class: 'legend-item muted' }, 'outer radius ' + fmt(R, 0) + ' µm · to scale'));
   }
@@ -767,8 +812,8 @@
       const top = cand[0];
       const card = h('div', { class: 'best-card' + (top ? '' : ' empty'), 'data-id': top ? top.id : null,
         tabindex: top ? '0' : null, role: top ? 'link' : null },
-        h('div', { class: 'bc-wl' }, wl + ' nm · ' + fmt(budgetMJ(wl), 1) + ' MJ'),
-        h('div', { class: 'bc-score' }, top ? fmt(top.score, 3) : '—', h('small', null, ' g/cm²')),
+        h('div', { class: 'bc-wl' }, wlChip(wl, true), ' · ' + fmt(budgetMJ(wl), 1) + ' MJ'),
+        rhorHero('best:' + wl, top ? top.score : null, true),
         h('div', { class: 'bc-name' }, top ? (top.name || top.id) : 'no valid run yet'),
         top ? h('div', { class: 'bc-sub' }, 't_peak ' + fmt(top.t_peak_ns, 2) + ' ns · ' + (top.zoning || '—')) : null);
       best.appendChild(card);
@@ -796,7 +841,7 @@
       body.appendChild(h('tr', { class: cls, 'data-id': r.id, tabindex: '0' },
         h('td', { class: 'rank' }, rank != null ? String(rank) : '—'),
         h('td', { class: 'name' }, r.name || r.id),
-        h('td', null, r.wavelength_nm != null ? String(r.wavelength_nm) : '—'),
+        h('td', null, r.wavelength_nm != null ? wlChip(r.wavelength_nm, true) : '—'),
         h('td', { class: 'score' }, fmt(r.score, 3)),
         h('td', null, fmt(r.t_peak_ns, 2)),
         h('td', null, fmt(r.rho_max, 1)),
@@ -948,7 +993,9 @@
 
     const badges = $('run-badges');
     badges.replaceChildren();
-    if (wl) badges.appendChild(h('span', { class: 'badge wl' }, wl + ' nm'));
+    const layers = normLayers((meta.form && meta.form.layers) || (meta.design && meta.design.layers)) || [];
+    if (layers.length) badges.appendChild(stackStrip(layers, 44));
+    if (wl) badges.appendChild(wlChip(wl));
     badges.appendChild(zoningBadge(zoningMode));
     if (st === 'done') badges.appendChild(h('span', { class: 'badge ' + (meta.ok ? 'ok' : 'bad') }, meta.ok ? 'OK' : 'invalid'));
     else if (st === 'failed') badges.appendChild(h('span', { class: 'badge bad' }, 'failed'));
@@ -1001,7 +1048,9 @@
       h('div', { class: 'kpi-label' }, label),
       sub ? h('div', { class: 'kpi-sub' }, sub) : null);
     const laser = num(res.laser_MJ_reported);
-    box.appendChild(kpi('ρR score', fmt(res.score_g_cm2, 3), 'g/cm²', null, 'main'));
+    box.appendChild(h('div', { class: 'kpi main' },
+      h('div', { class: 'kpi-label' }, 'ρR score'),
+      rhorHero('run:' + (R.id || ''), num(res.score_g_cm2), false)));
     box.appendChild(kpi('t_peak', fmt(res.t_peak_ns, 2), 'ns'));
     box.appendChild(kpi('R at peak', fmt(res.r_peak_um, 1), 'µm'));
     box.appendChild(kpi('mass fraction', fmt(res.mass_frac, 3), ''));
@@ -1158,13 +1207,20 @@
     return Math.abs(hst[lo][0] - t) <= Math.abs(hst[hi][0] - t) ? hst[lo] : hst[hi];
   }
 
-  function peakIndex() {
-    if (!A) return 0;
+  // Time of the rho-R peak (stagnation): the reported t_peak, else the maximum of the history.
+  function peakTime() {
+    if (!A) return null;
     let tPeak = R.meta && R.meta.result ? num(R.meta.result.t_peak_ns) : null;
     if (tPeak == null && A.history.length) {
       let best = -Infinity;
       for (const row of A.history) if (isNum(row[1]) && row[1] > best) { best = row[1]; tPeak = row[0]; }
     }
+    return tPeak;
+  }
+
+  function peakIndex() {
+    if (!A) return 0;
+    const tPeak = peakTime();
     if (tPeak == null) return 0;
     let bi = 0;
     let bd = Infinity;
@@ -1234,6 +1290,7 @@
       tMax: frames[frames.length - 1].t || 1,
       pulse, pulseMax, history
     };
+    A.tPeak = peakTime();
     A.prof = frames.map((f) => profileOf(f, K));
     A.rs = frames.map((f) => {
       const hs = nearestHistory(f.t);
@@ -1350,6 +1407,28 @@
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
+    }
+    // Stagnation: a short flash and an expanding ring from the frame where rho-R peaks.
+    const dtp = A.tPeak != null ? f.t - A.tPeak : -1;
+    if (dtp >= 0 && dtp < STAGNATION_WINDOW_NS) {
+      const k = dtp / STAGNATION_WINDOW_NS;
+      const rs0 = isNum(A.rs[A.i]) ? A.rs[A.i] : (r[K] || 0);
+      ctx.save();
+      if (!REDUCED) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.3 * (1 - k)).toFixed(3) + ')';
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * (1 - k)).toFixed(3) + ')';
+        ctx.lineWidth = (1 + 3 * (1 - k)) * dpr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rs0 * s + k * 0.5 * Rpx, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.font = (12 * dpr) + 'px ' + FONT;
+      ctx.fillStyle = 'rgba(255,220,190,0.95)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('stagnation · ρR peak', cx, 10 * dpr);
       ctx.restore();
     }
     ctx.save();
@@ -1599,8 +1678,8 @@
       if (!F.layers[i]) return;
       if (t.classList.contains('layer-mat')) {
         F.layers[i].material = t.value;
-        const sw = t.parentNode.querySelector('.layer-swatch');
-        if (sw) sw.style.background = matColor(t.value);
+        const old = t.parentNode.querySelector('.el-tile');
+        if (old) old.replaceWith(elementTile(t.value, 44));
       } else if (t.classList.contains('layer-th')) {
         F.layers[i].thickness_um = num(t.value);
       }
@@ -1698,6 +1777,7 @@
   }
 
   function init() {
+    decorateWavelengths();
     buildFields($('fields-kidder'), PULSE_FIELDS.kidder, 'p-kidder-');
     buildFields($('fields-foot_ramp'), PULSE_FIELDS.foot_ramp, 'p-foot_ramp-');
     buildFields($('fields-zoning'), ZONING_FIELDS, 'z-');
