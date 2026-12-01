@@ -15,9 +15,9 @@ from nextexp.fusion import campaign as C, deck, rules, runner  # noqa: E402
 SUB = ROOT / "submission"
 
 
-def top_designs(wl, n):
+def top_designs(wl, n, pattern="*.jsonl"):
     seen, rows = set(), []
-    for f in glob.glob(str(C.OUT / "*.jsonl")):
+    for f in glob.glob(str(C.OUT / pattern)):
         for line in open(f):
             r = json.loads(line)
             if r.get("wl") == wl and r.get("design") and r.get("rhoR"):
@@ -47,9 +47,10 @@ if __name__ == "__main__":
     ap.add_argument("--wl", type=int, required=True)
     ap.add_argument("--top", type=int, default=4)
     ap.add_argument("--n-jobs", type=int, default=3)
+    ap.add_argument("--src", default="*.jsonl", help="log glob, e.g. 'polish_351_*' for scoring-fidelity candidates")
     a = ap.parse_args()
     B = rules.WAVELENGTHS[a.wl]
-    cands = top_designs(a.wl, a.top)
+    cands = top_designs(a.wl, a.top, a.src)
     res = runner.run_many([d for _, d in cands], n_jobs=a.n_jobs, scoring=True)
     for (v, d), r in zip(cands, res):
         print(f"coarse {v:.4f} -> scoring {r.get('rhoR_gcm2')}  E_rep {r.get('laser_MJ_reported')}", flush=True)
@@ -71,6 +72,13 @@ if __name__ == "__main__":
     checks = dict(valid=rules.validate(d)["ok"], reached_100ns=(r.get("t_last_ns") or 0) >= 99.0,
                   energy_ok=r["laser_MJ_reported"] <= B, peak_TW=max(d["pulse"]["P_TW"]), robustness_R_pm1pct=rob)
     SUB.mkdir(exist_ok=True)
+    old = SUB / f"{a.wl}.json"
+    if old.exists() and json.loads(old.read_text())["rhoR_gcm2"] >= r["rhoR_gcm2"]:
+        print(f"keep existing submission ({json.loads(old.read_text())['rhoR_gcm2']:.4f} >= {r['rhoR_gcm2']:.4f})", flush=True)
+        sys.exit(0)
+    if not all([checks["valid"], checks["reached_100ns"], checks["energy_ok"], checks["peak_TW"] <= rules.P_MAX_TW]):
+        print("checks failed, keep existing", checks, flush=True)
+        sys.exit(0)
     (SUB / f"{a.wl}_fort.12").write_text(deck.write_deck(d, scoring=True, dt_bout_ns=0.05))
     out = dict(wavelength_nm=a.wl, rhoR_gcm2=r["rhoR_gcm2"], t_peak_ns=r.get("t_peak_ns"), R_peak_um=r.get("R_peak_um"),
                laser_MJ_reported=r["laser_MJ_reported"], absorbed_frac=r.get("absorbed_frac"), t_last_ns=r.get("t_last_ns"),
