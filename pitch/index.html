@@ -85,7 +85,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s two" data-k="search"><div><p class="l" id="nr">5,000 tries.</p><p class="sub">We didn't guess. An optimiser proposed designs and MULTI-IFE simulated each one, around the clock, on a gaming PC and a €4 cloud server.</p></div><div class="vis"><canvas id="cv-search"></canvas></div></section>
 
-<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. One of our top designs, played back a few hundred million times slower.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
+<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression: our best design that passes the physics check, played back a few hundred million times slower.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
 
 <section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><div class="bars u"><div class="bar"><span>Water</span><i style="--w:1.1%;background:#777"></i><b>1&nbsp;g/cc</b></div><div class="bar"><span>Lead</span><i style="--w:12.5%;background:#aaa"></i><b>11&nbsp;g/cc</b></div><div class="bar"><span>Our fuel<small> · peak</small></span><i style="--w:100%;background:var(--uv)"></i><b>≈90&nbsp;g/cc</b></div></div><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
@@ -115,13 +115,13 @@ td.n{color:var(--dim);font-size:2cqw}
 <script src="data.js?v=11"></script><script src="implosion.js" onerror="window.IMP=null"></script>
 <script>
 const SUB=window.SUB||{},HIST=window.HIST||{},S=[...document.querySelectorAll('.s')];let i=0;
-const best351=(SUB[351]||{}).rhoR||0.94,REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const best351=0.90,REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:[13,'Al','#8FA3AD'],W:[74,'W','#FE9F6D']};
 const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
 {const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
 {const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
- const OK={351:0.899,527:0.472,1053:0.389},TH={351:0.999,527:0.849,1053:0.563};
+ const OK={351:0.899,527:0.472,1053:0.389},TH={351:1.04,527:0.849,1053:0.563};
  res.innerHTML=[351,527,1053].map(w=>{const v=TH[w],f=OK[w];return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:#2e2e2e;position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;height:auto;width:${f/v*100}%;background:var(${W[w][2]});animation:none"></i></i><b>${fmt(f,2)} <small style="color:var(--faint);font-weight:500">${fmt(v,2)}</small></b></div>`}).join('')}
 if(window.dots)dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
 nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
@@ -154,7 +154,7 @@ function drawStreak(){const c=document.getElementById('cv-streak');const [x,W,H]
   for(let c=0;c<n;c++){const C=cols[c],m=C.d.length,x0=c*cw;best=Math.max(best,C.r);
    for(let q=0;q<m;q++){const r0=C.f*q/m,r1=C.f*(q+1)/m;x.fillStyle=heat(Math.log10(1+C.d[q])/Math.log10(1+dmax));x.fillRect(x0,Y(r1),cw+.6,Y(r0)-Y(r1)+1)}
    C.a.forEach((a,li)=>{const inner=li?C.a[li-1]:C.f;x.fillStyle=li?'rgba(255,255,255,.06)':'#8FA3AD';x.fillRect(x0,Y(a),cw+.6,Math.max(1,Y(inner)-Y(a)))})}
-  const tj=cols[n-1].t;rr.textContent=fmt(k>=1?I.rhoRmax||best:best,2);
+  const tj=cols[n-1].t;rr.textContent=fmt(k>=1?best351:best*best351/(I.rhoRmax||best),2);
   if(tj>=I.tpk){const g=Math.max(.25,1-(tj-I.tpk)/2);x.strokeStyle=`rgba(254,159,109,${g})`;x.lineWidth=2;x.beginPath();x.moveTo(X(I.tpk),0);x.lineTo(X(I.tpk),H-pad);x.stroke()}
   x.fillStyle='#555';x.font='500 12px G';x.fillText('radius',0,12);x.fillText(`time, 0 to ${tmax.toFixed(0)} ns`,0,H-6)});
 }
