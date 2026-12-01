@@ -266,6 +266,54 @@ def _approve_thread(plan, ctx):
     emit("plan", plan)
 
 
+def _host(r):
+    return "vps" if str(r.get("campaign_id") or "").startswith("vps_") else "pc"
+
+
+def _summary(r):
+    """Light row for tables/charts: no pulse arrays."""
+    d = r["design"]
+    return {"id": r["id"], "campaign_id": r.get("campaign_id"), "status": r["status"], "host": _host(r),
+            "wavelength_nm": d.get("wavelength_nm"), "dt_radius_um": d.get("dt_radius_um"),
+            "layers": d.get("layers"), "rhoR_gcm2": r.get("rhoR_gcm2"), "t_peak_ns": r.get("t_peak_ns"),
+            "absorbed_frac": r.get("absorbed_frac"), "created_at": r.get("created_at")}
+
+
+def leaderboard(n=20):
+    """-> {wl: [top-n distinct designs, light rows]}"""
+    out = {}
+    with LOCK:
+        done = [r for r in RUNS.values() if r["status"] == "done" and r.get("rhoR_gcm2")]
+    for wl in rules.WAVELENGTHS:
+        rows, seen = [], set()
+        for r in sorted((r for r in done if r["design"].get("wavelength_nm") == wl), key=lambda r: -r["rhoR_gcm2"]):
+            d = r["design"]
+            k = (round(d["dt_radius_um"]), tuple((L["material"], round(L["thickness_um"])) for L in d["layers"]))
+            if k not in seen:
+                seen.add(k)
+                rows.append(_summary(r))
+            if len(rows) == n:
+                break
+        out[wl] = rows
+    return out
+
+
+def compute_pool():
+    """Runs per compute host (PC = WSL MULTI, VPS 'oracle' = native ARM MULTI)."""
+    with LOCK:
+        rs = list(RUNS.values())
+    hosts = {"pc": {"name": "PC (Windows + WSL)", "workers": 5}, "vps": {"name": "VPS oracle (ARM, native)", "workers": 2}}
+    for h in hosts.values():
+        h.update(runs=0, best={})
+    for r in rs:
+        h = hosts[_host(r)]
+        h["runs"] += 1
+        wl, v = r["design"].get("wavelength_nm"), r.get("rhoR_gcm2") or 0
+        if v > h["best"].get(wl, 0):
+            h["best"][wl] = round(v, 4)
+    return hosts
+
+
 def current_best(wl):
     done = [r for r in RUNS.values() if r["status"] == "done" and r["design"].get("wavelength_nm") == wl and r.get("rhoR_gcm2")]
     return max(done, key=lambda r: r["rhoR_gcm2"]) if done else None
@@ -442,7 +490,19 @@ class H(BaseHTTPRequestHandler):
                     rs = [r for r in rs if r["campaign_id"] == qs["campaign_id"]]
                 if "wavelength_nm" in qs:
                     rs = [r for r in rs if str(r["design"]["wavelength_nm"]) == qs["wavelength_nm"]]
-                return self._send(200, [_public(r) for r in rs])
+                if "limit" in qs:
+                    rs = rs[:int(qs["limit"])]
+                f = _summary if qs.get("summary") == "1" else _public
+                return self._send(200, [f(r) for r in rs])
+        if p == "/api/leaderboard":
+            return self._send(200, leaderboard(int(qs.get("n", 20))))
+        if p == "/api/submission":
+            return self._send(200, [json.loads(f.read_text()) for f in sorted((ROOT / "submission").glob("*.json"))])
+        if p == "/api/efficiency":
+            f = ROOT / "runs" / "efficiency.jsonl"
+            return self._send(200, [json.loads(l) for l in open(f)] if f.exists() else [])
+        if p == "/api/compute":
+            return self._send(200, compute_pool())
         if p.startswith("/api/runs/"):
             parts = p.split("/")
             r = RUNS.get(parts[3])
