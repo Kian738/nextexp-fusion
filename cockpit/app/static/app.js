@@ -6,6 +6,8 @@
   const ORANGE = '#FF4D1A';
   const TEAL = '#2E8FA8';
   const STEEL = '#B7BECC';
+  // Shared helpers from tiles.js (loaded before this script).
+  const { ELEMENTS, WL_STYLE, elementTile, stackStrip, wlGlyph, wlChip } = window;
   const FONT = 'Aptos, "Helvetica Neue", Helvetica, Arial, sans-serif';
   const WLS = [351, 527, 1053];
   const DEFAULT_BUDGET = { 351: 1.0, 527: 1.5, 1053: 2.0 };
@@ -15,22 +17,6 @@
   const ANIM_FPS = 20;
   const STAGNATION_WINDOW_NS = 0.15;   // flash length after the rho-R peak (display only)
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  // Wavelength colour chips: colour + a glyph whose cycle count shrinks with wavelength.
-  const WL_STYLE = {
-    351: { color: '#7B5CFF', cycles: 3 },
-    527: { color: '#3BD16F', cycles: 2 },
-    1053: { color: '#C2185B', cycles: 1 }
-  };
-
-  // Periodic-table data for the element tiles. Soft category colours.
-  const ELEMENTS = {
-    Be: { z: 4, mass: '9.012', name: 'beryllium', color: '#F7E3A1' },   // alkaline earth
-    C: { z: 6, mass: '12.011', name: 'carbon', color: '#BDE9D3' },       // nonmetal
-    Al: { z: 13, mass: '26.982', name: 'aluminium', color: '#C7D7FA' }, // post-transition
-    W: { z: 74, mass: '183.84', name: 'tungsten', color: '#F4BCCB' },    // transition metal
-    DT: { z: 1, mass: '2.5', name: 'DT fuel', color: '#A8DCE8' }         // fuel (mean mass)
-  };
 
   const PULSE_FIELDS = {
     kidder: [
@@ -268,60 +254,10 @@
     return PARAMS && Array.isArray(PARAMS.materials) && PARAMS.materials.length
       ? PARAMS.materials.map(String) : ['Be', 'Al'];
   }
-  function hasEl(sym) { return Object.prototype.hasOwnProperty.call(ELEMENTS, sym); }
-  function matColor(m) { return hasEl(m) ? ELEMENTS[m].color : STEEL; }
-
-  // Periodic-table tile: Z top-left, symbol centred, atomic mass at the bottom.
-  function elementTile(sym, size) {
-    const isFuel = sym === 'DT';
-    const el = hasEl(sym) ? ELEMENTS[sym] : { z: '?', mass: '', name: String(sym), color: STEEL };
-    const tile = h('div', {
-      class: 'el-tile' + (isFuel ? ' el-fuel' : ''), role: 'img',
-      'aria-label': isFuel ? 'DT fuel, mean mass 2.5' : el.name + ', Z ' + el.z + ', mass ' + el.mass,
-      title: isFuel ? 'DT fuel (mean mass 2.5)' : el.name
-    });
-    tile.style.setProperty('--tile', (size || 56) + 'px');
-    tile.style.setProperty('--el-bg', el.color);
-    tile.appendChild(h('span', { class: 'el-z' }, String(el.z)));
-    tile.appendChild(h('span', { class: 'el-sym' }, isFuel ? 'D·T' : String(sym)));
-    tile.appendChild(h('span', { class: 'el-mass' }, String(el.mass)));
-    if (isFuel) tile.appendChild(h('span', { class: 'el-tag' }, 'fuel'));
-    return tile;
+  function matColor(m) {
+    return Object.prototype.hasOwnProperty.call(ELEMENTS, m) ? ELEMENTS[m].color : STEEL;
   }
 
-  // Target stack, inner (DT) to outer, as a row of tiles.
-  function stackStrip(layers, size) {
-    const strip = h('div', { class: 'stack-strip', role: 'group', 'aria-label': 'Target stack, inner to outer' });
-    strip.appendChild(elementTile('DT', size));
-    for (const l of (layers || [])) {
-      strip.appendChild(h('span', { class: 'stack-arrow', 'aria-hidden': 'true' }, '›'));
-      strip.appendChild(elementTile(String(l.material || '?'), size));
-    }
-    return strip;
-  }
-
-  // Small SVG glyph: a sine wave, more cycles for shorter wavelength.
-  function wlGlyph(wl) {
-    const st = WL_STYLE[wl] || { color: STEEL, cycles: 1 };
-    const W = 22;
-    const H = 10;
-    let d = '';
-    for (let x = 0; x <= W; x += 0.5) {
-      const y = H / 2 - 3.5 * Math.sin(2 * Math.PI * st.cycles * x / W);
-      d += (x === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(2) + ' ';
-    }
-    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'wl-glyph', 'aria-hidden': 'true' });
-    svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: st.color, 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
-    return svg;
-  }
-  function wlChip(wl, small) {
-    const n = Number(wl);
-    const st = WL_STYLE[n];
-    const chip = h('span', { class: 'wl-chip' + (small ? ' sm' : ''), title: n + ' nm laser wavelength' },
-      wlGlyph(n), String(wl) + ' nm');
-    if (st) chip.style.setProperty('--wl', st.color);
-    return chip;
-  }
   function decorateWavelengths() {
     document.querySelectorAll('#f-wl button[data-wl], #lb-wl button[data-wl]').forEach((b) => {
       const wl = Number(b.dataset.wl);

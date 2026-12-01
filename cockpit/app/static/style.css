@@ -1290,6 +1290,73 @@ table.lb {
 }
 .footer-sub { color: var(--steel); }
 
+/* ===================== MINIMAL PASS (overrides) =====================
+   Fewer borders, more whitespace, one accent (orange) plus the
+   wavelength colours. Element-tile category colours stay as data. */
+.topbar {
+  background: rgba(0, 0, 0, .78);
+  border-bottom: 0;
+}
+.view { padding: 64px 0 112px; }
+.section-head { margin-bottom: 40px; }
+.card,
+.design-form,
+.table-wrap {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.card { padding: 28px 32px; }
+.group {
+  border-bottom: 0;
+  padding: 32px 32px 8px;
+  gap: 16px;
+}
+.group + .group { padding-top: 28px; }
+.lb th,
+.lb td { border-bottom-color: rgba(0, 0, 0, .06); }
+.lb tbody tr:last-child td { border-bottom: 0; }
+.layer-row {
+  border: 0;
+  border-radius: 12px;
+  background: #F3F6F7;
+  padding: 10px 12px;
+}
+.segmented { border: 1px solid rgba(0, 0, 0, .12); }
+.kpis {
+  border: 0;
+  background: transparent;
+  gap: 12px;
+}
+.kpi {
+  border: 0;
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.kpi.main { background: var(--black); }
+.kpi:not(.main):hover { background: var(--white); box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
+.gauge-fill { background: var(--accent); }
+.hero-rhor.glow .gauge-fill { box-shadow: 0 0 10px rgba(255, 77, 26, .6); }
+.best-card { border-radius: 14px; }
+.badges { gap: 10px; }
+.stack-strip { gap: 8px; }
+.best-card.empty .hero-val { opacity: .35; }
+.best-card.empty .gauge-scale { opacity: .5; }
+
+/* phone width: keep the top bar on one line, no page overflow */
+@media (max-width: 720px) {
+  .topbar { gap: 8px; padding: 0 12px; }
+  .logo-strong { display: none; }
+  .logo-mark { flex: none; }
+  .navpills { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .navpills::-webkit-scrollbar { display: none; }
+  .navpills a { white-space: nowrap; }
+  .view { padding: 40px 0 72px; }
+  .card, .group { padding-left: 20px; padding-right: 20px; }
+  .group { padding-left: 20px; padding-right: 20px; }
+}
+
 /* ===================== TOASTS ===================== */
 .toasts {
   position: fixed;
