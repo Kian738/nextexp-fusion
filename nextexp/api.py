@@ -28,7 +28,7 @@ from nextexp.fusion import param, rules, runner
 ROOT = Path(__file__).resolve().parents[1]
 CAMP_DIR = ROOT / "runs" / "campaigns"
 RUN_KW = C.RUN_KW  # same kwargs as campaigns -> cache hits
-TUNGSTEN_TABLE_AVAILABLE = False  # flip when a W table exists for MULTI
+TUNGSTEN_TABLE_AVAILABLE = True  # Tungsten2015 (mat_W-1.0)
 
 RUNS, PROFILES, CAMPAIGNS, SUBS = {}, {}, {}, []
 SORT = {}            # run id -> sort key
@@ -59,8 +59,8 @@ def validate(d):
     for i, L in enumerate(d.get("layers") or []):
         if isinstance(L, dict) and L.get("material") == "W" and not TUNGSTEN_TABLE_AVAILABLE:
             add(f"layers[{i}].material", "no_table", "W: no table available")
-    if "Be" in mats and ({"Al", "C"} & set(mats)):
-        add("layers", "opacity_group", "Be cannot be combined with Al/C in one design (opacity group mismatch)")
+    if ({"Be", "W"} & set(mats)) and ({"Al", "C"} & set(mats)):
+        add("layers", "opacity_group", "Be/W (30 groups) cannot be combined with Al/C (20 groups) in one design")
     v["ok"] = not v["errors"]
     return v
 

@@ -15,7 +15,10 @@ _MAT = {
     "C": dict(zi=6.0, ai=12.011, rho=2.0, eeos="tables/Carbon", ieos="tables/Carbon", eid=50001001, iid=50001002,
               z_id=50002000, zfile="tables/Carbon", planck="tables/Carbon", ross="tables/Carbon", pid=50003000, rid=50004000, set="g20"),
 }
-UNSUPPORTED = {"W": "no tungsten EOS/opacity table available in MULTI tables (ext/multi/m/tables)"}
+_MAT["W"] = dict(zi=74.0, ai=183.84, rho=19.3, eeos="tables/Tungsten2015.i304", ieos="tables/Tungsten2015.i305", eid=20150304,
+                iid=20150305, z_id=20152000, zfile="tables/Tungsten2015.ZKEV", planck="tables/Tungsten2015.PLANCK",
+                ross="tables/Tungsten2015.ROSS", pid=20153000, rid=20154000, set="g30")  # MULTI-3D 2026.2 mat_W-1.0, 30 groups
+UNSUPPORTED = {}
 
 
 def _f(x):
@@ -70,7 +73,7 @@ def write_deck(design: dict, n_dt: int = 120, abl_cell_um=None, scoring: bool = 
     mats = [p[0] for p in plan[1:]]
     sets = {_MAT[m]["set"] for m in mats}
     if len(sets) > 1:
-        raise ValueError("Be cannot be combined with Al/C: opacity group counts differ (30 vs 20)")
+        raise ValueError("Be/W (30 groups) cannot be combined with Al/C (20 groups)")
     g30 = sets == {"g30"}
     dt = dict(zi=1.0, ai=2.5, eeos="tables/DT", ieos="tables/DT", eid=52711, iid=52712, z_id=-1,
               planck="tables/DT20keV.PLANCK" if g30 else "tables/DT", ross="tables/DT20keV.ROSS" if g30 else "tables/DT")

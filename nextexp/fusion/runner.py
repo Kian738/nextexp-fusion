@@ -45,7 +45,7 @@ def available():
 
 def _setup():
     src = _wslpath(M_WIN)
-    r = _wsl(f"[ -x {BASE}/multi ] && [ -d {BASE}/tables ] || (mkdir -p {BASE} && cp {src}/multi {BASE}/ && cp -r {src}/tables {BASE}/)")
+    r = _wsl(f"mkdir -p {BASE}/tables && ([ -x {BASE}/multi ] || cp {src}/multi {BASE}/) && cp -rn {src}/tables/. {BASE}/tables/")
     if r.returncode:
         raise RuntimeError("WSL setup failed: " + r.stderr[:300])
 

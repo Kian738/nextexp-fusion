@@ -25,10 +25,9 @@
 - [ ] Platform-managed compute dispatch (SSH workers) instead of manual orchestration
 - [ ] Remove the MULTI binary, source and tables from `cockpit/` before going public
 
-## Blocked
-- [ ] Tungsten table `Tungsten2015` (ask the Marvel Fusion mentors; put it in `ext/multi/m/tables/` and on the VPS)
 
 ## Done
+- [x] Tungsten: Tungsten2015 (MULTI-3D 2026.2 mat_W-1.0, 30 groups) integrated; W combines with Be only
 - [x] Picket pulse family (+1–7% at 527 and 1053 nm)
 - [x] Physics plausibility flags; AI chat, plan/approve agent (backend)
 - [x] VPS ARM worker (native MULTI, bit-identical)
