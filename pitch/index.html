@@ -1,182 +1,136 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>NextExp: Fusion Cockpit</title>
+<html lang="en"><head><meta charset="utf-8"><title>NextExp</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#07080B;--fg:#F4F5F7;--mut:#8A8F98;--hair:#22252C;--uv:#7B5CFF;--gr:#3BD16F;--ir:#E0457B;--hot:#FFB547;
- --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace}
-html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--fg);font-family:var(--sans)}
-body{display:grid;place-items:center}
+@font-face{font-family:G;src:url(fonts/geist-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:G;src:url(fonts/geist-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:block}
+:root{--ink:#F2F2F2;--dim:#8C8C8C;--faint:#3A3A3A;--hot:#FE9F6D;
+  --uv:#9B7BFF;--gr:#4CC38A;--ir:#D6455D}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden}
+body{display:grid;place-items:center;font-family:G,system-ui,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+body.idle{cursor:none}
 .stage{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));container-type:size;overflow:hidden}
-.s{position:absolute;inset:0;padding:6cqw 7cqw;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .45s ease}
-.s.on{opacity:1;pointer-events:auto}
-.kick{font:500 1.6cqw var(--mono);color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
-h1{font-size:6.6cqw;line-height:.98;letter-spacing:-.035em;margin:1.6cqw 0 0;font-weight:700}
-h2{font-size:4cqw;line-height:1.05;letter-spacing:-.03em;margin:1.2cqw 0 0;font-weight:700}
-p.l{font-size:2.1cqw;line-height:1.35;color:var(--mut);margin:1.8cqw 0 0;max-width:62cqw}
-b.hl{color:var(--fg);font-weight:600}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.foot{position:absolute;left:7cqw;bottom:3.2cqw;font:500 1.2cqw var(--mono);color:#4B4F57}
-.pg{position:absolute;right:3cqw;bottom:3.2cqw;font:500 1.2cqw var(--mono);color:#4B4F57}
-/* hero numbers per wavelength */
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw;margin-top:4.5cqw}
-.card{border-top:.25cqw solid var(--c);padding-top:1.6cqw}
-.card .w{font:600 1.6cqw var(--mono);color:var(--c)}
-.card .v{font:600 7.2cqw var(--mono);letter-spacing:-.05em;line-height:1;margin-top:.8cqw}
-.card .u{font:500 1.4cqw var(--mono);color:var(--mut);margin-top:.6cqw}
-.bar{height:.5cqw;background:var(--hair);margin-top:1.4cqw;border-radius:1cqw;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--c);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
-.card .d{font-size:1.45cqw;color:var(--mut);margin-top:1.2cqw;line-height:1.45}
+.s{position:absolute;inset:0;display:none;padding:7cqw 8cqw;box-sizing:border-box}
+.s.on{display:grid}
+/* typographic scale: 12 / 6.4 / 3.2 / 2.2 cqw */
+.xl{font-size:12cqw;font-weight:700;letter-spacing:-.055em;line-height:.9;margin:0}
+.l{font-size:6.4cqw;font-weight:700;letter-spacing:-.04em;line-height:1;margin:0;max-width:72cqw}
+.m{font-size:3.2cqw;font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:0;max-width:60cqw}
+.s p.sub{font-size:2.2cqw;line-height:1.4;color:var(--dim);margin:2.4cqw 0 0;max-width:52cqw}
+.end{align-content:end}
+.mid{align-content:center}
+.two{grid-template-columns:1fr 1fr;column-gap:5cqw;align-items:center}
+.two-r{grid-template-columns:34cqw 1fr;column-gap:4cqw;align-items:center}
+canvas{display:block;width:100%;height:100%}
+.vis{position:relative;height:100%;min-height:0}
 /* element tiles */
-.tiles{display:flex;gap:1.6cqw;align-items:flex-end;margin-top:3cqw}
-.el{width:11cqw;height:11cqw;border-radius:.9cqw;border:.15cqw solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);
- position:relative;font-family:var(--mono);box-sizing:border-box}
-.el .z{position:absolute;left:.8cqw;top:.6cqw;font-size:1.3cqw;color:var(--c)}
-.el .sy{position:absolute;inset:0;display:grid;place-items:center;font:700 4.6cqw var(--sans);letter-spacing:-.04em}
-.el .m{position:absolute;left:0;right:0;bottom:.7cqw;text-align:center;font-size:1.1cqw;color:var(--mut)}
-.el .th{position:absolute;left:0;right:0;top:calc(100% + .8cqw);text-align:center;font-size:1.4cqw}
-.el.x{opacity:.35;filter:grayscale(1)}
-.el.x::after{content:"";position:absolute;left:-6%;right:-6%;top:50%;height:.25cqw;background:#E5484D;transform:rotate(-35deg)}
-/* figures */
-.fig{position:absolute;right:5cqw;top:6cqw;width:52cqw;border-radius:.8cqw;background:#fff}
-.fig.full{left:7cqw;right:7cqw;top:15cqw;width:auto;max-height:36cqw;object-fit:contain}
-/* pipeline */
-.flow{display:flex;gap:1cqw;margin-top:4cqw;align-items:stretch}
-.st{flex:1;border:.12cqw solid var(--hair);border-radius:.8cqw;padding:1.4cqw 1.2cqw;opacity:0;transform:translateY(1cqw);transition:all .5s ease}
-.on .st{opacity:1;transform:none}
-.st .n{font:600 1.2cqw var(--mono);color:var(--mut)}
-.st .t{font-size:1.9cqw;font-weight:650;margin-top:.6cqw}
-.st .x{font-size:1.3cqw;color:var(--mut);margin-top:.6cqw;line-height:1.4}
-.st.ai{border-color:var(--uv)} .st.hu{border-color:var(--hot)} .st.mu{border-color:var(--gr)}
-.ar{align-self:center;color:#4B4F57;font-size:2cqw}
-canvas{position:absolute;inset:0;width:100%;height:100%}
-table.t{border-collapse:collapse;margin-top:3cqw;font-family:var(--mono);font-size:2.2cqw}
-table.t td,table.t th{padding:1cqw 2.4cqw;text-align:right;border-bottom:.1cqw solid var(--hair)}
-table.t th{color:var(--mut);font-weight:500;font-size:1.5cqw}
-table.t td.best{color:var(--uv);font-weight:700}
-.big{font:700 13cqw var(--mono);letter-spacing:-.06em;line-height:.9}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.stack{display:flex;gap:1.2cqw;margin-top:3cqw}
+.el{width:8.5cqw;aspect-ratio:1;border:.14cqw solid var(--c);position:relative;box-sizing:border-box}
+.el i{position:absolute;left:.7cqw;top:.5cqw;font-style:normal;font-size:1.2cqw;color:var(--c)}
+.el b{position:absolute;inset:0;display:grid;place-items:center;font-size:3.6cqw;letter-spacing:-.04em}
+.el small{position:absolute;left:0;right:0;bottom:-2.8cqw;text-align:center;font-size:1.5cqw;color:var(--dim)}
+/* results table */
+table{border-collapse:collapse;margin-top:3.5cqw}
+td{padding:1.1cqw 3cqw 1.1cqw 0;font-size:3.2cqw;vertical-align:baseline}
+td.v{font-size:6.4cqw;font-weight:700;letter-spacing:-.04em}
+td.n{color:var(--dim);font-size:2cqw}
+.chain{display:flex;flex-wrap:wrap;gap:1.4cqw 2.6cqw;margin-top:4cqw;font-size:4.2cqw;font-weight:700;letter-spacing:-.03em;max-width:80cqw}
+.chain span.ai{color:var(--hot)}
+.chain span.dim{color:var(--faint)}
+.pg{position:absolute;right:2.4cqw;bottom:2cqw;font-size:1.1cqw;color:var(--faint)}
+.salt{width:1.7cqw;aspect-ratio:1;border-radius:50%;background:var(--ink);display:inline-block;vertical-align:middle;margin-left:2cqw}
 </style></head><body>
-<div class="stage" id="stage">
+<div class="stage">
 
-<!-- 1 -->
-<section class="s on" data-k="title"><canvas id="implode"></canvas>
- <div style="position:relative">
-  <div class="kick">NextExp · Marvel Fusion challenge</div>
-  <h1>One megajoule of light.<br>Squeeze it right.</h1>
-  <p class="l">An agent-run design loop for laser-driven DT compression: <b class="hl">thousands of MULTI-IFE runs</b>, physics checks at every step, and a human approving every plan.</p>
- </div></section>
+<section class="s end"><p class="xl">This is one<br>megajoule.</p><p class="sub">A chocolate bar, 245 kcal. Eat it and you can walk for an hour.</p></section>
 
-<!-- 2 -->
-<section class="s" data-k="problem">
- <div class="kick">The problem</div>
- <h2>15 nanoseconds. 330 terawatts.<br>Find the target and the pulse.</h2>
- <p class="l">Maximise the fuel's areal density <b class="hl">ρR</b> at 351, 527 and 1053 nm. The search space has 9–12 dimensions: radius, ablator layers, and every knot of the pulse. Each simulation takes about a minute, and cheap runs overstate ρR by up to 10%.</p>
- <div class="tiles" id="cands"></div>
-</section>
+<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="sub">In 15 nanoseconds, light travels about 4.5 metres, roughly the width of this stage.</p></section>
 
-<!-- 3 -->
-<section class="s" data-k="result">
- <div class="kick">Result · every number re-scored at the jury's fidelity</div>
- <div class="trio" id="trio"></div>
-</section>
+<section class="s end"><p class="xl" id="tw">330 TW</p><p class="sub">That's about a hundred times the output of every power plant on Earth, for the blink of a laser pulse.</p></section>
 
-<!-- 4 -->
-<section class="s" data-k="design">
- <div class="kick">What the optimiser found</div>
- <h2>Thin aluminium inside.<br>Carbon outside.</h2>
- <p class="l" style="max-width:40cqw">The aluminium layer, a few µm thick, shields the fuel from preheat; the carbon is the ablator. The pulse is a long, low foot, then a power-law ramp with α ≈ 2, which is Kidder's self-similar compression rediscovered by CMA-ES.</p>
- <div class="tiles" id="stack"></div>
- <img class="fig" src="../docs/figs/rt_winners.png" style="width:44cqw;top:7cqw" alt="r-t implosion diagram">
-</section>
+<section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.7 mm across, coated in a few dozen microns of ablator.</p></section>
 
-<!-- 5 -->
-<section class="s" data-k="eff">
- <div class="kick">The efficiency answer</div>
- <h2>Shorter wavelength wins.<br>More energy doesn't help.</h2>
- <table class="t" id="efft"><tr><th></th><th>1.0 MJ</th><th>1.5 MJ</th><th>2.0 MJ</th></tr>
-  <tr><th style="color:var(--uv)">351 nm</th><td class="best">0.93</td><td>0.86</td><td>0.79</td></tr>
-  <tr><th style="color:var(--gr)">527 nm</th><td>0.77</td><td>0.75</td><td>0.71</td></tr>
-  <tr><th style="color:var(--ir)">1053 nm</th><td>0.53</td><td>0.54</td><td>0.52</td></tr></table>
- <p class="l" style="max-width:80cqw">Critical density scales as n<sub>c</sub> ∝ λ⁻², so UV light deposits its energy closer to the ablation front. With the 330 TW cap and the 15 ns window both binding, extra joules can only lengthen the foot, which preheats the fuel. <span style="color:#5d626b">Caveat: MULTI models inverse-bremsstrahlung absorption only (no LPI or hot electrons), and 3ω conversion costs about half the light.</span></p>
-</section>
+<section class="s end"><p class="l">Squeeze too hard, and it heats up and pushes back.</p><p class="sub">Too gentle, and the 15 ns run out first. The pulse shape, the radius and every layer have to be right at the same time.</p></section>
 
-<!-- 6 -->
-<section class="s" data-k="how">
- <div class="kick">How: the agent proposes, physics decides, a human approves</div>
- <div class="flow">
-  <div class="st ai" style="transition-delay:.0s"><div class="n">01 · LLM</div><div class="t">Plan</div><div class="x">"Does a high-Z inner layer help at 351?" becomes recipes, pulse families and a budget</div></div><div class="ar">→</div>
-  <div class="st hu" style="transition-delay:.15s"><div class="n">02 · Human</div><div class="t">Approve</div><div class="x">No compute is spent without a yes</div></div><div class="ar">→</div>
-  <div class="st mu" style="transition-delay:.3s"><div class="n">03 · CMA-ES × MULTI</div><div class="t">Search</div><div class="x">A portfolio of optimisers on the PC and a VPS, using cheap runs first</div></div><div class="ar">→</div>
-  <div class="st" style="transition-delay:.45s"><div class="n">04 · Physics</div><div class="t">Red-team</div><div class="x">Convergence ratio, late stagnation, absorption ≤ 1, single-dump spikes</div></div><div class="ar">→</div>
-  <div class="st ai" style="transition-delay:.6s"><div class="n">05 · LLM</div><div class="t">Triage</div><div class="x">Flags results as suspicious, promising or novel, with a reason. <b class="hl">It never scores.</b></div></div><div class="ar">→</div>
-  <div class="st mu" style="transition-delay:.75s"><div class="n">06 · MULTI</div><div class="t">Polish + finalize</div><div class="x">At scoring fidelity: energy calibrated, ±1% robustness checked</div></div>
- </div>
- <p class="l" style="max-width:80cqw">Every final decision is made at the jury's fidelity, because quick runs flatter the designs.</p>
-</section>
+<section class="s two" data-k="search"><div><p class="l" id="nr">5,000 tries.</p><p class="sub">We didn't guess. An optimiser proposed designs and MULTI-IFE simulated each one, around the clock, on a gaming PC and a €4 cloud server.</p></div><div class="vis"><canvas id="cv-search"></canvas></div></section>
 
-<!-- 7 -->
-<section class="s" data-k="scale">
- <div class="kick">Scale</div>
- <div class="big mono" id="nruns">0</div>
- <p class="l">MULTI-IFE runs so far, on a gaming PC (5 WSL workers) and a €4 ARM VPS. Any machine that appends a log joins the pool, and the cockpit merges them, or shows one machine at a time.</p>
- <img class="fig" src="../docs/figs/cma_vs_random_351.png" style="width:38cqw;top:9cqw" alt="CMA vs random">
-</section>
+<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. A real simulation, played back at about 1/10<sup>9</sup> speed.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
 
-<!-- 8 -->
-<section class="s" data-k="neg">
- <div class="kick">What didn't work, and is still worth knowing</div>
- <h2>Tungsten lowered ρR<br>in every position we tried.</h2>
- <div class="tiles" id="negs"></div>
- <p class="l" style="margin-top:6cqw">We added the 2015 tungsten tables to MULTI ourselves. Its mass and radiative preheat lower ρR from 0.85 to 0.39–0.81. Three-layer stacks did not beat Al+C, and beryllium on its own peaks at 0.85.</p>
-</section>
+<section class="s end"><p class="l" id="dense">Six times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
-<!-- 9 -->
-<section class="s" data-k="demo">
- <div class="kick">Live</div>
- <h1>Ask → Plan → Approve<br>→ Run → Explain.</h1>
- <p class="l">The cockpit runs live on the same data.</p>
-</section>
+<section class="s two" data-k="design"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put a few microns of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
 
-<!-- 10 -->
-<section class="s" data-k="end">
- <div class="kick">NextExp</div>
- <h1>Thank you.</h1>
- <p class="l">Decks, logs and every run: <span class="mono">github.com/Kian738/nextexp-fusion</span></p>
-</section>
+<section class="s mid"><p class="l">Shorter light squeezes harder.</p><table id="res"></table><p class="sub">Doubling the energy at 1053 nm still loses to 1 MJ at 351 nm. With the power capped at 330 TW, extra energy only stretches the slow part of the pulse.</p></section>
 
-<div class="foot">NextExp · Fusion Cockpit</div><div class="pg mono" id="pg"></div>
-</div>
-<script src="data.js"></script>
+<section class="s end"><p class="l">The AI never sets a score.</p>
+ <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
+ <p class="sub">The language model proposes and explains. The simulation decides, and a human signs off before any compute is spent.</p></section>
+
+<section class="s end"><p class="xl">Ask it something.</p></section>
+
+<section class="s end"><p class="l">One chocolate bar.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp. Every run, deck and log: github.com/Kian738/nextexp-fusion</p></section>
+
+<div class="pg" id="pg"></div></div>
+<script src="data.js"></script><script src="implosion.js" onerror="window.IMP=null"></script>
 <script>
-const S=[...document.querySelectorAll('.s')];let i=0;const SUB=window.SUB||{};
-const EL={Be:[4,'9.012','#4FC3F7'],C:[6,'12.011','#9AA0A6'],Al:[13,'26.982','#B0BEC5'],W:[74,'183.84','#FFB547'],DT:['fuel','2.5','#E0457B'],CH:[' ','HDC/CH','#555']};
-const WL={351:'var(--uv)',527:'var(--gr)',1053:'var(--ir)'};
-function tile(sym,th,cross){const e=EL[sym];const d=document.createElement('div');d.className='el'+(cross?' x':'');d.style.setProperty('--c',e[2]);
- d.innerHTML=`<span class="z">${e[0]}</span><span class="sy">${sym==='DT'?'D·T':sym}</span><span class="m">${e[1]}</span>`+(th?`<span class="th mono">${th}</span>`:'');return d}
-['DT','Be','C','Al','W'].forEach(s=>cands.appendChild(tile(s)));cands.appendChild(tile('CH','banned',true));
-const b=SUB[351]||{layers:[['Al',7.8],['C',66.4]],R:771};
-stack.appendChild(tile('DT',b.R+' µm'));b.layers.forEach(([m,t])=>stack.appendChild(tile(m,t+' µm')));
-negs.appendChild(tile('W','0.39–0.81',true));negs.appendChild(tile('Be','0.85'));negs.appendChild(tile('Al','+ C → best'));
-for(const w of [351,527,1053]){const d=SUB[w]||{};const E={351:'1.0',527:'1.5',1053:'2.0'}[w];
- const c=document.createElement('div');c.className='card';c.style.setProperty('--c',WL[w]);
- c.innerHTML=`<div class="w">${w} nm · ${E} MJ</div><div class="v" data-v="${d.rhoR||0}">0.000</div><div class="u">ρR, g/cm²</div><div class="bar"><i data-w="${Math.min(100,(d.rhoR||0)*100)}"></i></div>
- <div class="d">${(d.layers||[]).map(l=>l[0]+' '+l[1]+' µm').join(' + ')}<br>R<sub>DT</sub> ${d.R||'?'} µm · absorbed ${Math.round((d.abs||0)*100)}%<br>±1% radius → ${(d.rob||[]).join('–')}<br>peak 330 TW · E ${d.E||'?'} MJ ✓</div>`;trio.appendChild(c)}
-function count(el,to,dur,fix){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=(to*e).toFixed(fix);if(k<1)requestAnimationFrame(f)})(t0)}
-function enter(k){const s=S[k];if(s.dataset.k==='result'){s.querySelectorAll('.v').forEach(v=>count(v,+v.dataset.v,1400,3));setTimeout(()=>s.querySelectorAll('.bar i').forEach(x=>x.style.width=x.dataset.w+'%'),50)}
- if(s.dataset.k==='scale')count(nruns,window.NRUNS||5000,1600,0)}
-function go(k){k=Math.max(0,Math.min(S.length-1,k));if(k===i&&S[k].classList.contains('on'))return;S[i].classList.remove('on');
- if(S[i].dataset.k==='result')S[i].querySelectorAll('.bar i').forEach(x=>x.style.width=0);i=k;S[i].classList.add('on');pg.textContent=(i+1)+' / '+S.length;enter(i);history.replaceState(null,'','#'+(i+1))}
-addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes(e.key))go(i+1);else if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);else if(e.key==='f')document.documentElement.requestFullscreen?.();else if(e.key==='Home')go(0)});
-addEventListener('click',e=>go(i+(e.clientX>innerWidth/3?1:-1)));
-go((parseInt(location.hash.slice(1))||1)-1);pg.textContent=(i+1)+' / '+S.length;
-// title: imploding shell (stylised): laser rays, ablating shell, fuel compressing, stagnation flash
-const cv=document.getElementById('implode'),cx=cv.getContext('2d');
-function frame(t){const W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio;const x0=W*.76,y0=H*.5,R0=H*.36;
- const T=(t/1000)%6,ph=Math.min(1,T/4.2),r=R0*(1-.82*Math.pow(ph,2.2));cx.clearRect(0,0,W,H);
- for(let k=0;k<48;k++){const a=k/48*Math.PI*2;cx.strokeStyle=`rgba(123,92,255,${.10+.25*ph*(T<4.2)})`;cx.lineWidth=devicePixelRatio;cx.beginPath();cx.moveTo(x0+Math.cos(a)*H*.9,y0+Math.sin(a)*H*.9);cx.lineTo(x0+Math.cos(a)*(r+6),y0+Math.sin(a)*(r+6));cx.stroke()}
- const g=cx.createRadialGradient(x0,y0,0,x0,y0,r);g.addColorStop(0,`rgba(224,69,123,${.15+.7*ph})`);g.addColorStop(.85,'rgba(224,69,123,.25)');g.addColorStop(1,'rgba(176,190,197,.9)');
- cx.fillStyle=g;cx.beginPath();cx.arc(x0,y0,r,0,7);cx.fill();cx.strokeStyle='rgba(154,160,166,.6)';cx.lineWidth=r*.08;cx.beginPath();cx.arc(x0,y0,r*1.04,0,7);cx.stroke();
- if(T>4.2&&T<5){const k=(T-4.2)/.8;cx.strokeStyle=`rgba(255,181,71,${1-k})`;cx.lineWidth=3*devicePixelRatio;cx.beginPath();cx.arc(x0,y0,r+k*R0*.9,0,7);cx.stroke()}
- if(S[0].classList.contains('on')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(frame);else setTimeout(()=>requestAnimationFrame(frame),500)}
-requestAnimationFrame(frame);
+const SUB=window.SUB||{},HIST=window.HIST||{},S=[...document.querySelectorAll('.s')];let i=0;
+const best351=(SUB[351]||{}).rhoR||0.94,REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+document.getElementById('close').textContent=fmt(best351,2);
+const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:[13,'Al','#8FA3AD'],W:[74,'W','#FE9F6D']};
+const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
+{const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
+{const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
+ res.innerHTML=[351,527,1053].map(w=>`<tr><td style="color:var(${W[w][2]})">${W[w][0]}</td><td class="n">${W[w][1]}</td><td class="v">${fmt((SUB[w]||{}).rhoR||0,2)}</td><td class="n">g/cm²</td></tr>`).join('')}
+nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
+
+function ctx(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);return [x,r.width,r.height]}
+let anim=0;function stop(){cancelAnimationFrame(anim)}
+function tween(ms,f){if(REDUCED){f(1);return}const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms);f(k);if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+
+// every run, in order, with the best-so-far line
+function drawSearch(){const c=document.getElementById('cv-search');const [x,W,H]=ctx(c);
+ const pts=[];for(const w of [351,527,1053])(HIST[w]||[]).forEach((v,j)=>pts.push([w,j/(HIST[w].length||1),v]));
+ const col={351:'#9B7BFF',527:'#4CC38A',1053:'#D6455D'},ymax=1.0,pad=28;
+ tween(2600,k=>{x.clearRect(0,0,W,H);x.fillStyle='#3A3A3A';x.font='500 12px G';x.fillText('ρR, g/cm²',0,12);
+  for(const y of [0.25,0.5,0.75,1.0]){const py=H-pad-(y/ymax)*(H-pad-20);x.fillStyle='#1c1c1c';x.fillRect(0,py,W,1);x.fillStyle='#555';x.fillText(y.toFixed(2),W-30,py-4)}
+  const bestY={};for(const [w,f,v] of pts){if(f>k)continue;const px=f*(W-40),py=H-pad-(Math.min(v,ymax)/ymax)*(H-pad-20);x.fillStyle=col[w]+'88';x.fillRect(px,py,2,2)}
+  for(const w of [351,527,1053]){const h=HIST[w]||[];let b=0;x.strokeStyle=col[w];x.lineWidth=2;x.beginPath();const n=Math.floor(h.length*k);
+   for(let j=0;j<n;j++){b=Math.max(b,h[j]);const px=j/h.length*(W-40),py=H-pad-(Math.min(b,ymax)/ymax)*(H-pad-20);j?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}
+  x.fillStyle='#555';x.fillText('runs, in the order they finished',0,H-6)})}
+
+// streak camera: real r(t) of the fuel and ablator boundaries, density as heat
+function drawStreak(){const c=document.getElementById('cv-streak');const [x,W,H]=ctx(c);const I=window.IMP;
+ if(!I){x.fillStyle='#555';x.font='500 14px G';x.fillText('implosion data missing (run pitch/implosion.py)',0,20);rr.textContent=fmt(best351,2);return}
+ const T=I.t.length,tmax=I.t[T-1],R0=I.R0,pad=24,X=t=>t/tmax*(W-10),Y=r=>H-pad-(r/(R0*1.1))*(H-pad-10);
+ const heat=v=>{const s=Math.min(1,Math.max(0,v));const a=[[0,0,4],[59,15,112],[140,41,129],[222,73,104],[254,159,109],[252,253,191]];const f=s*(a.length-1),k=Math.floor(f),u=f-k,p=a[k],q=a[Math.min(k+1,a.length-1)];return `rgb(${p.map((c,i)=>Math.round(c+(q[i]-c)*u))})`};
+ const dmax=Math.max(...I.dens.flat().filter(Number.isFinite));
+ const NC=Math.round(W/3),L=(A,j,u)=>A[j]+(A[Math.min(j+1,T-1)]-A[j])*u;
+ const fr=t=>{let j=0;while(j<T-2&&I.t[j+1]<t)j++;const u=Math.min(1,Math.max(0,(t-I.t[j])/(I.t[j+1]-I.t[j])));return [j,u]};
+ const cols=[...Array(NC)].map((_,c)=>{const t=c/NC*tmax,[j,u]=fr(t);return {t,f:L(I.fuel,j,u),a:(I.abl||[]).map(A=>L(A,j,u)),d:I.dens[j].map((v,q)=>v+((I.dens[j+1]||I.dens[j])[q]-v)*u),r:L(I.rhoR,j,u)}});
+ tween(5200,k=>{const n=Math.max(1,Math.floor(NC*k)),cw=(W-10)/NC;x.clearRect(0,0,W,H);let best=0;
+  for(let c=0;c<n;c++){const C=cols[c],m=C.d.length,x0=c*cw;best=Math.max(best,C.r);
+   for(let q=0;q<m;q++){const r0=C.f*q/m,r1=C.f*(q+1)/m;x.fillStyle=heat(Math.log10(1+C.d[q])/Math.log10(1+dmax));x.fillRect(x0,Y(r1),cw+.6,Y(r0)-Y(r1)+1)}
+   C.a.forEach((a,li)=>{const inner=li?C.a[li-1]:C.f;x.fillStyle=li?'#5a5a5a':'#8FA3AD';x.fillRect(x0,Y(a),cw+.6,Math.max(1,Y(inner)-Y(a)))})}
+  const tj=cols[n-1].t;rr.textContent=fmt(k>=1?I.rhoRmax||best:best,2);
+  if(tj>=I.tpk){const g=Math.max(.25,1-(tj-I.tpk)/2);x.strokeStyle=`rgba(254,159,109,${g})`;x.lineWidth=2;x.beginPath();x.moveTo(X(I.tpk),0);x.lineTo(X(I.tpk),H-pad);x.stroke()}
+  x.fillStyle='#555';x.font='500 12px G';x.fillText('radius',0,12);x.fillText(`time, 0 to ${tmax.toFixed(0)} ns`,0,H-6)});
+}
+
+function drawPulse(){const c=document.getElementById('cv-pulse');const [x,W,H]=ctx(c);const p=(SUB[351]||{}).pulse;if(!p)return;
+ const [t,P]=p,tm=Math.max(...t),pad=24,X=v=>v/tm*(W-10),Y=v=>H-pad-v/340*(H-pad-16);
+ tween(1600,k=>{x.clearRect(0,0,W,H);x.fillStyle='#1c1c1c';x.fillRect(0,Y(330),W,1);x.fillStyle='#555';x.font='500 12px G';x.fillText('330 TW cap',W-80,Y(330)-6);
+  x.strokeStyle='#FE9F6D';x.lineWidth=2.5;x.beginPath();t.forEach((v,j)=>{if(v/tm>k)return;j?x.lineTo(X(v),Y(P[j])):x.moveTo(X(v),Y(P[j]))});x.stroke();
+  x.fillStyle='#555';x.fillText('laser power',0,12);x.fillText('0 to 15 ns',0,H-6)})}
+
+function count(el,to,ms,f){tween(ms,k=>el.textContent=f(to*(1-Math.pow(1-k,3))))}
+function enter(){stop();const k=S[i].dataset.k;
+ if(k==='search'){drawSearch();count(nr,window.NRUNS||5000,2600,v=>fmt(v,0)+' tries.')}
+ if(k==='streak')drawStreak();if(k==='design')drawPulse()}
+function go(k){k=Math.max(0,Math.min(S.length-1,k));S[i].classList.remove('on');i=k;S[i].classList.add('on');pg.textContent=(i+1)+'/'+S.length;history.replaceState(null,'','#'+(i+1));enter()}
+addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].includes(e.key))go(i-1);else if(e.key==='f')document.documentElement.requestFullscreen?.();else if(e.key==='r')enter()});
+addEventListener('click',e=>go(i+(e.clientX>innerWidth/4?1:-1)));
+let idle;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),1500)});
+addEventListener('resize',enter);
+document.fonts.ready.then(()=>go((parseInt(location.hash.slice(1))||1)-1));
 </script></body></html>

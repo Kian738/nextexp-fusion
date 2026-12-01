@@ -1,60 +1,78 @@
-# Pitch notes (16:15, 5 min)
+# Pitch script (5 min, deck: `pitch/index.html`)
 
-## 1. Result (30 s)
-- Best ρR at scoring fidelity: 351 nm reaches about 0.94; 527 nm and 1053 nm are in the SUBMISSION table.
-- All three decks have been checked:
-  - energy is within budget (calibrated against what MULTI reports);
-  - peak power is ≤ 330 TW;
-  - the full 100 ns run completes;
-  - ρR holds within ±1% when the radius is perturbed by ±1%.
-- Figure: `docs/figs/rt_winners.png`, an r–t plot of the shells converging.
+**Props:**
+- a chocolate bar (100 g, about 1 MJ);
+- one coarse grain of salt (about 1.7 mm, the size of the target).
 
-## 2. Efficiency answer (45 s)
-- Figure: `docs/figs/efficiency_frontier.png`.
-- **351 nm gives the most ρR per MJ.** Light is absorbed nearer the ablation front because n_c ∝ λ⁻², and ablation pressure scales as P_abl ∝ (I/λ)^{2/3}.
-- **More energy does not help.** The 330 TW cap and the 15 ns window both bind, so extra energy only lengthens the foot, which preheats the fuel.
-- **Caveat:** MULTI models inverse-bremsstrahlung absorption only, with no laser–plasma instabilities or hot electrons. Conversion losses (2ω about 75%, 3ω about 50%) are outside the budget.
+Keep both in your pockets until their slide.
 
-## 3. How (90 s): agent workflow
-```
-Physicist question
-   │
-   ▼
-LLM agent ── plan (recipes, pulse families, budget) ──► HUMAN APPROVES
-   │
-   ▼
-CMA-ES portfolio ─ quick runs on the PC (5 WSL workers) + VPS (ARM) ─ ~5k MULTI runs
-   │
-   ▼
-physics checks: convergence ratio, late stagnation, absorption ≤ 1, single-dump ρR spikes
-   │
-   ▼
-LLM triage (suspicious / promising / novel + reason)     ← the LLM never scores
-   │
-   ▼
-polish at scoring fidelity ─► finalize (energy calibration, robustness) ─► fort.12
-```
-- **Why this split:** quick runs overstate ρR by up to 10%, so every final decision is made at scoring fidelity.
-- **The LLM's role:** it plans, explains and flags. MULTI does the scoring. A human approves before any compute is spent.
+**Controls:** → or click to advance, ← to go back, `f` for full screen, `r` to replay an animation.
 
-## 4. Live demo (60 s)
-1. In the cockpit, ask: *"Does a high-Z inner layer help at 351 nm?"*
-2. The agent proposes a plan: W+Be and Al+C, 8 runs each. **Approve** it.
-3. Runs stream in. The leaderboard has a PC/VPS badge on each row.
-4. The agent explains the result. **W makes ρR worse in every position tried** (radiative preheat and mass); Al as a thin inner layer works as a preheat shield.
-5. Triage flags one quick-fidelity outlier as *suspicious*, a single-dump spike.
+---
 
-## 5. Scaling (30 s)
-- Workers on any machine append JSONL files; the API merges them, and the frontend shows a combined view or one machine at a time.
-- Next steps:
-  - a surrogate model to pre-screen candidates;
-  - free-form pulses, which are already implemented;
-  - a cluster queue.
+**1. "This is one megajoule."**
+- Pull the chocolate bar out and hold it up. Say nothing for two seconds.
+- "That's 245 kilocalories. Eat it and you can walk for an hour."
 
-## Findings worth saying
-- **Al inside, C outside.** The thin Al layer shields against preheat; the C layer is the ablator.
-- **Pulse shape.** The best designs use a foot followed by a power-law ramp with α ≈ 2, close to Kidder's self-similar compression. At 527 and 1053 nm a picket helps.
+**2. "Now burn it in 15 nanoseconds."**
+- "Light travels about four and a half metres in that time." Point from one side of the stage to the other.
+
+**3. "330 TW"**
+- "That's a hundred times every power plant on Earth, for the blink of a pulse."
+
+**4. "A grain of salt."**
+- Hold up the grain of salt between two fingers. Pause.
+- "Frozen fusion fuel. All of that energy goes into this."
+
+**5. "Squeeze too hard, and it pushes back."**
+- "The challenge is to get the fuel as dense as possible: maximise ρR."
+- "Push too hard and the fuel heats up and resists. Push too gently and you run out of time."
+- "Pulse shape, radius and layers all have to be right at once."
+
+**6. "5,000 tries."** The chart animates.
+- "We didn't guess. An optimiser proposed designs, and the real MULTI-IFE code simulated every one."
+- "It ran overnight on a gaming PC and a four-euro cloud server."
+- "Each dot is one simulation. The lines are the best design so far."
+
+**7. Streak camera.** This is the WOW moment. Let it play, and stay silent until it flashes.
+- "This is our best design, imploding. Time runs left to right, radius bottom to top."
+- "Watch it collapse… there." It flashes, and the counter stops at about 0.94.
+
+**8. "Six times denser than lead."**
+- "Two millimetres of ice, squeezed into a ball a fifth of a millimetre across."
+- "At 0.3, fusion starts heating itself. We reach three times that."
+
+**9. "Nobody told it what to build."**
+- "It put aluminium inside as a heat shield, and carbon outside as the ablator."
+- "Then it found the pulse ramp Kidder derived by hand in 1976. It rediscovered fifty-year-old physics on its own."
+
+**10. "Shorter light squeezes harder."**
+- Read the three numbers: 351, 527 and 1053 nm.
+- "Twice the energy in infrared still loses to UV. With the power capped, extra energy only stretches the slow part."
+- "Caveat: the code has no laser–plasma instabilities, so the infrared result is optimistic."
+
+**11. "The AI never sets a score."**
+- "The language model plans and explains. The physics code decides. A human approves before any compute is spent."
+- "It also flags suspicious results, such as spikes in a single time step."
+
+**12. "Ask it something."** Live demo, 60 seconds; switch to the cockpit.
+- Ask: *"Does a high-Z inner layer help at 351 nm?"*
+- Approve the plan. Runs stream in.
+- Punchline: tungsten makes it worse in every position. Aluminium works.
+
+**13. Close.**
+- Put the chocolate bar and the grain of salt on the table.
+- "One chocolate bar. One grain of salt. 0.94."
+- "Thank you."
+
+---
+
+**Backup answers:**
+- **Fidelity:** the final numbers are re-run at scoring fidelity (400 DT cells, 100 ns). Quick runs overstate ρR by up to 10%.
+- **Rules:** energy is calibrated to within 0.5% of the budget, P ≤ 330 TW, the pulse stays inside 0–15 ns, and there is no CH or HDC. The C layer is 2.0 g/cc graphite.
+- **Robustness:** ρR holds within ±2.5% when the radius is perturbed by ±1%.
 - **Negative results:**
-  - Three-layer stacks did not beat Al+C.
+  - Three-layer stacks didn't help.
   - Be alone reached 0.85.
-  - W lowered ρR in every position tried (0.39–0.81).
+  - W was worse in every position.
+- **Scaling:** workers on any machine append JSONL; the API merges them.
