@@ -195,6 +195,37 @@ def run_agent(text, wl, ctx):
 
 
 # ---------------------------------------------------------------- triage
+CR_MAX = 25.0          # convergence ratio above which 1D results are not credible
+STAG_DELAY_NS = 20.0   # stagnation later than this after laser off is suspect
+ABS_MIN = 0.05         # absorbed fraction below this = energy accounting problem
+SPIKE_RATIO = 1.5      # single-dump rhoR peak vs both neighbours
+T_END_NS = 99.0        # peak at/after this = peak at end of window
+
+
+def physics_checks(r):
+    """Rule-based physical-plausibility warnings for one run (human-readable strings)."""
+    w = []
+    d, tp = r.get("design") or {}, r.get("t_peak_ns")
+    Rp = r.get("R_peak_um")
+    if d.get("dt_radius_um") and Rp and d["dt_radius_um"] / Rp > CR_MAX:
+        w.append(f"high convergence ratio CR={d['dt_radius_um'] / Rp:.0f}: 1D-only, Rayleigh-Taylor would degrade in 3D")
+    t, P = (d.get("pulse") or {}).get("t_ns"), (d.get("pulse") or {}).get("P_TW")
+    if tp and t and P:
+        off = max((ti for ti, p in zip(t, P) if p > 0), default=None)
+        if off is not None and tp - off > STAG_DELAY_NS:
+            w.append(f"late stagnation ({tp - off:.0f} ns after laser off), check it is not a rebound artefact")
+    a = r.get("absorbed_frac")
+    if a is not None and (a > 1 or a < ABS_MIN):
+        w.append(f"absorbed fraction {a:.3g} outside [{ABS_MIN}, 1]: check energy accounting")
+    y = (r.get("profiles") or {}).get("rhoR_t") or []
+    i = max(range(len(y)), key=y.__getitem__) if y else None
+    if i is not None and 0 < i < len(y) - 1 and y[i] > SPIKE_RATIO * max(y[i - 1], y[i + 1]):
+        w.append("single-dump spike in rhoR(t): peak is one sample, likely numerical")
+    if tp is not None and tp >= T_END_NS:
+        w.append("peak at end of window: true maximum may be beyond the simulated time")
+    return w
+
+
 def triage(runs, key=None, top=0.2):
     """Flag runs for human review. Rules decide the flags; the LLM only phrases a reason."""
     done = [r for r in runs if r.get("status") == "done" and r.get("rhoR_gcm2")]
@@ -219,14 +250,19 @@ def triage(runs, key=None, top=0.2):
                 why.append(("suspicious", f"absorbed fraction {a}"))
             if r.get("t_peak_ns") and r["t_peak_ns"] > 60:
                 why.append(("suspicious", f"late rhoR peak at {r['t_peak_ns']} ns"))
+            phys = physics_checks(r)
+            why += [("suspicious", "physics: " + p) for p in phys]
             if i < 3:
                 why.append(("promising", f"top-{i + 1} at {wl} nm: re-score at scoring zoning"))
             sig = "+".join(L["material"] for L in r["design"]["layers"])
             if r["rhoR_gcm2"] >= cut and common.get(sig, 0) <= 1 and len(common) > 1:
                 why.append(("novel", f"uncommon recipe {sig} in the top {int(top * 100)}%"))
             for kind, reason in why:
-                flags.append({"run_id": r["id"], "wavelength_nm": wl, "kind": kind, "reason": reason,
-                              "rhoR_gcm2": r["rhoR_gcm2"]})
+                f = {"run_id": r["id"], "wavelength_nm": wl, "kind": kind, "reason": reason,
+                     "rhoR_gcm2": r["rhoR_gcm2"]}
+                if reason.startswith("physics: "):
+                    f["physics"] = phys
+                flags.append(f)
     if key and flags:
         try:
             m = _chat(key, [{"role": "system", "content": "ICF physicist. For each flagged run give ONE short physics comment "

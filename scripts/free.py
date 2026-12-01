@@ -24,7 +24,7 @@ if __name__ == "__main__":
     ap.add_argument("--wl", type=int, required=True)
     ap.add_argument("--recipe", default="Al+C")
     ap.add_argument("--evals", type=int, default=600)
-    ap.add_argument("--sigma", type=float, default=0.15)
+    ap.add_argument("--sigma", type=float, default=0.05)
     ap.add_argument("--popsize", type=int, default=10)
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--n-jobs", type=int, default=2)
@@ -32,10 +32,13 @@ if __name__ == "__main__":
     fr = "f" + a.recipe
     r0, d0 = best_design(a.wl, a.recipe)
     x0 = param.free_x_from(d0, fr)
-    print("warm start", r0, flush=True)
+    r_x0 = C.evaluate([x0], a.wl, fr, 1)
+    print("warm start", r0, "free-form refit", r_x0[0][0], flush=True)
     log = C.Log(C.OUT / f"free_{a.wl}_{a.recipe.replace('+', '')}_{time.strftime('%m%d_%H%M%S')}.jsonl")
     camp = C.Campaign(a.wl, fr, a.popsize, a.seed, a.n_jobs, x0, log)
+    log.write(a.wl, fr, [x0], r_x0, 0, "free0")
     camp.cma.sigma = a.sigma
+    camp.best, camp.best_x = r_x0[0][0], x0
     while camp.n < a.evals:
         camp.run(a.popsize)
         print(f"[{a.wl}] n={camp.n} best={camp.best:.4f} sigma={camp.cma.sigma:.3f}", flush=True)

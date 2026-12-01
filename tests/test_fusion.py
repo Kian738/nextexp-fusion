@@ -81,3 +81,15 @@ def test_scoring_dt_bout_default():
     finally:
         runner.D.write_deck = orig
     assert seen == [0.05, 0.4]
+
+
+def test_physics_checks():
+    from nextexp import agent
+    run = {"id": "x", "design": {"dt_radius_um": 1000.0, "wavelength_nm": 351,
+                                 "pulse": {"t_ns": [0, 1, 10, 10.2], "P_TW": [0, 50, 50, 0]}},
+           "rhoR_gcm2": 1.0, "R_peak_um": 20.0, "t_peak_ns": 99.5, "absorbed_frac": 1.2,
+           "profiles": {"rhoR_t": [0.1, 0.2, 1.0, 0.3, 0.2]}}
+    w = agent.physics_checks(run)
+    assert len(w) == 5, w
+    ok = dict(run, R_peak_um=100.0, t_peak_ns=12.0, absorbed_frac=0.8, profiles={"rhoR_t": [0.1, 0.5, 0.9, 0.8]})
+    assert agent.physics_checks(ok) == []
