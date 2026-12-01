@@ -54,6 +54,10 @@ export interface Profiles {    // GET /api/runs/{id}/profiles (downsampled, ~100
 
 export interface Hypothesis { text: string; wavelength_nm: Wavelength; n?: number }   // POST /api/hypotheses -> {id, designs: Design[]} (not yet run)
 
+export interface ChatMessage { role: "user" | "assistant"; content: string }
+export interface ChatRequest { question: string; history?: ChatMessage[] }   // question <=2000 chars, last 8 history msgs used
+export interface ChatResponse { answer: string }
+
 export type Strategy = "bo" | "random" | "llm+bo";
 export interface Campaign {
   id: string; wavelength_nm: Wavelength; strategy: Strategy; budget: number;
@@ -63,9 +67,24 @@ export interface Campaign {
   best_run_id?: string;
 }
 
+export interface PlanItem {
+  kind: "variation" | "design";
+  args: Record<string, unknown>;   // variation edit (factors) or the raw LLM design
+  design?: Design;                 // resolved, rule-checked design that will run
+  valid: boolean; reason?: string | null;
+}
+export interface Plan {            // POST /api/agent {mode:"plan"} -> 202 {plan_id}; emitted as Event "plan"
+  plan_id: string; text: string; wavelength_nm: Wavelength;
+  items: PlanItem[]; n_runs: number; est_seconds: number;
+  hypothesis?: string | null;      // the LLM's final message
+  status: "planned" | "running" | "done";
+  verdict?: string | null;         // set after approve: 2-3 sentences, rhoR deltas vs current best
+}
+
 export type Event =            // GET /api/events  (Server-Sent Events, `data:` = JSON of this)
   | { type: "run"; payload: Run }
   | { type: "campaign"; payload: Campaign }
+  | { type: "plan"; payload: Plan }
   | { type: "log"; payload: { level: "info" | "warn" | "error"; msg: string; ts: string } };
 
 // Endpoints
@@ -78,6 +97,10 @@ export type Event =            // GET /api/events  (Server-Sent Events, `data:` 
 // GET  /api/runs/{id}                   -> Run
 // GET  /api/runs/{id}/profiles          -> Profiles         (404 until done)
 // POST /api/hypotheses    Hypothesis    -> {id: string, designs: Design[]}
+// POST /api/chat          ChatRequest   -> ChatResponse    (400 empty question, 503 no OpenAI key)
+// POST /api/agent         {text, wavelength_nm, mode?: "plan"} -> 202 (plan mode: {plan_id}; nothing launches)
+// GET  /api/agent/plan/{id}             -> Plan             (404 until planned)
+// POST /api/agent/approve {plan_id}     -> 202; launches the stored items, then sets Plan.verdict (409 unless "planned")
 // POST /api/campaigns     {wavelength_nm, strategy, budget} -> Campaign
 // GET  /api/campaigns                   -> Campaign[]
 // GET  /api/campaigns/{id}              -> Campaign

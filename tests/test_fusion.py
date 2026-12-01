@@ -41,7 +41,7 @@ def test_deck_fixed_settings():
     assert max(len(line) for line in txt.splitlines()) <= 80
     sc = deck.layer_plan(d, scoring=True)
     assert sc[0][2] == 400 and sc[1][2] == 200  # 30um / 0.15um
-    for mats in ((("W", 5.0),), (("Be", 5.0), ("Al", 5.0))):
+    for mats in ((("W", 5.0), ("C", 5.0)), (("Be", 5.0), ("Al", 5.0))):
         try:
             deck.write_deck(design(mats=mats))
         except ValueError:
@@ -64,11 +64,6 @@ def test_integration():
         print(wl, mat, r["runtime_s"], r["rhoR_gcm2"])
 
 
-if __name__ == "__main__":
-    for k, f in list(globals().items()):
-        if k.startswith("test_"):
-            f()
-            print("ok", k)
 
 
 def test_scoring_dt_bout_default():
@@ -81,3 +76,68 @@ def test_scoring_dt_bout_default():
     finally:
         runner.D.write_deck = orig
     assert seen == [0.05, 0.4]
+
+
+def test_physics_checks():
+    from nextexp import agent
+    run = {"id": "x", "design": {"dt_radius_um": 1000.0, "wavelength_nm": 351,
+                                 "pulse": {"t_ns": [0, 1, 10, 10.2], "P_TW": [0, 50, 50, 0]}},
+           "rhoR_gcm2": 1.0, "R_peak_um": 20.0, "t_peak_ns": 99.5, "absorbed_frac": 1.2,
+           "profiles": {"rhoR_t": [0.1, 0.2, 1.0, 0.3, 0.2]}}
+    w = agent.physics_checks(run)
+    assert len(w) == 5, w
+    ok = dict(run, R_peak_um=100.0, t_peak_ns=12.0, absorbed_frac=0.8, profiles={"rhoR_t": [0.1, 0.5, 0.9, 0.8]})
+    assert agent.physics_checks(ok) == []
+
+
+def test_chat_context_and_history_cap():
+    from nextexp import agent
+    run = {"id": "r1", "status": "done", "rhoR_gcm2": 1.234, "R_peak_um": 50.0, "t_peak_ns": 14.0, "absorbed_frac": 0.8,
+           "design": {"wavelength_nm": 351, "dt_radius_um": 800.0, "layers": [{"material": "Be", "thickness_um": 30.0}],
+                      "pulse": {"t_ns": [0, 1, 14, 15], "P_TW": [0, 100, 300, 0]}}}
+    seen = {}
+    orig = agent._chat
+    agent._chat = lambda key, messages, tools=None, timeout=90: seen.update(m=messages) or {"content": " fake "}
+    try:
+        hist = [{"role": "user" if i % 2 else "assistant", "content": f"h{i}"} for i in range(20)]
+        out = agent.chat("why?" + "x" * 3000, hist, dict(key="k", runs=[run]))
+    finally:
+        agent._chat = orig
+    m = seen["m"]
+    assert out == {"answer": "fake"}
+    assert "1.234" in m[0]["content"] and "300 TW" in m[0]["content"]
+    assert len(m) == 1 + 8 + 1 and m[1]["content"] == "h12"
+    assert len(m[-1]["content"]) == 2000
+
+
+def test_agent_plan_then_approve():
+    from nextexp import agent
+    best = design()
+    call = {"id": "c1", "function": {"name": "run_variations",
+                                     "arguments": '{"variations": [{"dt_radius_factor": 1.05}, {"foot_power_factor": 1.2}]}'}}
+    replies = iter([{"content": None, "tool_calls": [call]}, {"content": "Bigger DT may help."}, {"content": "+3% vs best."}])
+    started = []
+
+    def start_run(d):
+        started.append(d)
+        return {"id": f"r{len(started)}", "status": "done", "design": d, "rhoR_gcm2": 1.0}, {"ok": True}
+
+    ctx = dict(validate=rules.validate, start_run=start_run, runs={}, log=lambda lv, m: None, key="k", best=lambda w: best)
+    orig = agent._chat
+    agent._chat = lambda key, messages, tools=None, timeout=90: next(replies)
+    try:
+        plan = agent.plan_agent("try it", 351, ctx, "p1")
+        assert started == [] and plan["n_runs"] == 2 and plan["hypothesis"] == "Bigger DT may help."
+        assert [i["kind"] for i in plan["items"]] == ["variation"] * 2 and all(i["valid"] for i in plan["items"])
+        assert plan["est_seconds"] == 2 * agent.SEC_PER_RUN / agent.N_PARALLEL
+        assert agent.approve(plan, ctx) == "+3% vs best."
+    finally:
+        agent._chat = orig
+    assert started == [i["design"] for i in plan["items"]] and plan["verdict"] == "+3% vs best."
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f()
+            print("ok", k)

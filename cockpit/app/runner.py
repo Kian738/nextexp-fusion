@@ -72,6 +72,18 @@ PARAMS = {
 # ---------------------------------------------------------------------------
 # Form -> Design
 # ---------------------------------------------------------------------------
+
+def _multi_cmd(rdir):
+    """Windows: the bundled multi.exe needs libgfortran DLLs that are not installed, so run the Linux build in WSL."""
+    import os
+    if os.name != "nt":
+        return [str(core.BINARY)]
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root))
+    from nextexp.fusion import runner as NR  # noqa: E402
+    NR._setup()
+    return ["wsl", "-d", NR.DISTRO, "--", "bash", "-c", f"cd {NR._wslpath(rdir)} && {NR.BASE}/multi"]
+
 def _f(d, k, default):
     v = d.get(k, default)
     return default if v in (None, "") else float(v)
@@ -830,7 +842,7 @@ def _job(rid, d, zmode, zkw, ai_validation):
             (rdir / "fort.12").write_text(text)
             t0 = time.time()
             with open(rdir / "stdout.txt", "w") as so:
-                subprocess.run([str(core.BINARY)], cwd=rdir, stdout=so,
+                subprocess.run(_multi_cmd(rdir), cwd=rdir, stdout=so,
                                stderr=subprocess.STDOUT, timeout=3600)
             runtime = time.time() - t0
         meta["status"] = "parsing output"

@@ -2,6 +2,7 @@
 Run:  python -m nextexp.api   (http://localhost:8000)
 """
 import copy
+import gzip
 import json
 import os
 import queue
@@ -20,13 +21,14 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from nextexp import agent as A
 from nextexp.fusion import campaign as C
 from nextexp.fusion import param, rules, runner
 
 ROOT = Path(__file__).resolve().parents[1]
 CAMP_DIR = ROOT / "runs" / "campaigns"
 RUN_KW = C.RUN_KW  # same kwargs as campaigns -> cache hits
-TUNGSTEN_TABLE_AVAILABLE = False  # flip when a W table exists for MULTI
+TUNGSTEN_TABLE_AVAILABLE = True  # Tungsten2015 (mat_W-1.0)
 
 RUNS, PROFILES, CAMPAIGNS, SUBS = {}, {}, {}, []
 SORT = {}            # run id -> sort key
@@ -37,6 +39,7 @@ POOL = ThreadPoolExecutor(2)
 now = lambda: datetime.now(timezone.utc).isoformat()  # noqa: E731
 uid = lambda p: f"{p}_{uuid.uuid4().hex[:8]}"  # noqa: E731
 _MULTI = {}
+PLANS = {}           # plan id -> agent plan (plan/approve mode)
 
 
 def emit(kind, payload):
@@ -56,8 +59,8 @@ def validate(d):
     for i, L in enumerate(d.get("layers") or []):
         if isinstance(L, dict) and L.get("material") == "W" and not TUNGSTEN_TABLE_AVAILABLE:
             add(f"layers[{i}].material", "no_table", "W: no table available")
-    if "Be" in mats and ({"Al", "C"} & set(mats)):
-        add("layers", "opacity_group", "Be cannot be combined with Al/C in one design (opacity group mismatch)")
+    if ({"Be", "W"} & set(mats)) and ({"Al", "C"} & set(mats)):
+        add("layers", "opacity_group", "Be/W (30 groups) cannot be combined with Al/C (20 groups) in one design")
     v["ok"] = not v["errors"]
     return v
 
@@ -183,9 +186,18 @@ def _ingest_loop():
         time.sleep(10)
 
 
+PROF_DIR = ROOT / "data" / "profiles"  # committed snapshot (scripts/snapshot.py): works without MULTI
+
+
 def run_profiles(rid):
     if rid in PROFILES:
         return PROFILES[rid]
+    f = PROF_DIR / f"{rid}.json.gz"
+    if f.exists():
+        PROFILES[rid] = json.loads(gzip.decompress(f.read_bytes()))
+        return PROFILES[rid]
+    if not runner.available():
+        return None
     r = RUNS.get(rid)
     if not r or r["status"] != "done":
         return None
@@ -251,6 +263,65 @@ def _env_key():
     except OSError:
         pass
     return None
+
+
+def _plan_thread(text, wl, ctx, pid):
+    plan = A.plan_agent(text, wl, ctx, pid)
+    PLANS[pid] = plan
+    emit("plan", plan)
+
+
+def _approve_thread(plan, ctx):
+    A.approve(plan, ctx)
+    emit("plan", plan)
+
+
+def _host(r):
+    return "vps" if str(r.get("campaign_id") or "").startswith("vps_") else "pc"
+
+
+def _summary(r):
+    """Light row for tables/charts: no pulse arrays."""
+    d = r["design"]
+    return {"id": r["id"], "campaign_id": r.get("campaign_id"), "status": r["status"], "host": _host(r),
+            "wavelength_nm": d.get("wavelength_nm"), "dt_radius_um": d.get("dt_radius_um"),
+            "layers": d.get("layers"), "rhoR_gcm2": r.get("rhoR_gcm2"), "t_peak_ns": r.get("t_peak_ns"),
+            "absorbed_frac": r.get("absorbed_frac"), "created_at": r.get("created_at")}
+
+
+def leaderboard(n=20, host=None):
+    """-> {wl: [top-n distinct designs, light rows]}; host='pc'|'vps' filters by machine, None = combined."""
+    out = {}
+    with LOCK:
+        done = [r for r in RUNS.values() if r["status"] == "done" and r.get("rhoR_gcm2") and (not host or _host(r) == host)]
+    for wl in rules.WAVELENGTHS:
+        rows, seen = [], set()
+        for r in sorted((r for r in done if r["design"].get("wavelength_nm") == wl), key=lambda r: -r["rhoR_gcm2"]):
+            d = r["design"]
+            k = (round(d["dt_radius_um"]), tuple((L["material"], round(L["thickness_um"])) for L in d["layers"]))
+            if k not in seen:
+                seen.add(k)
+                rows.append(_summary(r))
+            if len(rows) == n:
+                break
+        out[wl] = rows
+    return out
+
+
+def compute_pool():
+    """Runs per compute host (PC = WSL MULTI, VPS 'oracle' = native ARM MULTI)."""
+    with LOCK:
+        rs = list(RUNS.values())
+    hosts = {"pc": {"name": "PC (Windows + WSL)", "workers": 5}, "vps": {"name": "VPS oracle (ARM, native)", "workers": 2}}
+    for h in hosts.values():
+        h.update(runs=0, best={})
+    for r in rs:
+        h = hosts[_host(r)]
+        h["runs"] += 1
+        wl, v = r["design"].get("wavelength_nm"), r.get("rhoR_gcm2") or 0
+        if v > h["best"].get(wl, 0):
+            h["best"][wl] = round(v, 4)
+    return hosts
 
 
 def current_best(wl):
@@ -381,9 +452,12 @@ def hypotheses(b):
 # ---------------------------------------------------------------- HTTP
 class H(BaseHTTPRequestHandler):
     def _send(self, code, obj):
-        b = json.dumps(obj).encode()
+        b = json.dumps(obj, separators=(",", ":")).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
+        if len(b) > 2048 and "gzip" in (self.headers.get("Accept-Encoding") or ""):
+            b = gzip.compress(b, 1)
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
@@ -429,7 +503,21 @@ class H(BaseHTTPRequestHandler):
                     rs = [r for r in rs if r["campaign_id"] == qs["campaign_id"]]
                 if "wavelength_nm" in qs:
                     rs = [r for r in rs if str(r["design"]["wavelength_nm"]) == qs["wavelength_nm"]]
-                return self._send(200, [_public(r) for r in rs])
+                if "host" in qs:
+                    rs = [r for r in rs if _host(r) == qs["host"]]
+                if "limit" in qs:
+                    rs = rs[:int(qs["limit"])]
+                f = _summary if qs.get("summary") == "1" else _public
+                return self._send(200, [f(r) for r in rs])
+        if p == "/api/leaderboard":
+            return self._send(200, leaderboard(int(qs.get("n", 20)), qs.get("host")))
+        if p == "/api/submission":
+            return self._send(200, [json.loads(f.read_text()) for f in sorted((ROOT / "submission").glob("*.json"))])
+        if p == "/api/efficiency":
+            f = ROOT / "runs" / "efficiency.jsonl"
+            return self._send(200, [json.loads(l) for l in open(f)] if f.exists() else [])
+        if p == "/api/compute":
+            return self._send(200, compute_pool())
         if p.startswith("/api/runs/"):
             parts = p.split("/")
             r = RUNS.get(parts[3])
@@ -439,11 +527,18 @@ class H(BaseHTTPRequestHandler):
                 pr = run_profiles(r["id"]) if r["status"] == "done" else None
                 return self._send(200, pr) if pr else self._send(404, {"error": "profiles not ready"})
             return self._send(200, _public(r))
+        if p.startswith("/api/agent/plan/"):
+            pl = PLANS.get(p.split("/")[4])
+            return self._send(200, pl) if pl else self._send(404, {"error": "plan not found"})
         if p == "/api/campaigns":
             return self._send(200, list(CAMPAIGNS.values()))
         if p.startswith("/api/campaigns/"):
             c = CAMPAIGNS.get(p.split("/")[3])
             return self._send(200, c) if c else self._send(404, {"error": "campaign not found"})
+        if p == "/api/triage":
+            with LOCK:
+                rs = list(RUNS.values())
+            return self._send(200, A.triage(rs, _env_key() if qs.get("llm") == "1" else None))
         if p == "/api/events":
             return self._sse()
         self._send(404, {"error": "no route"})
@@ -465,6 +560,42 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/runs":
             run, v = start_run(b)
             return self._send(200 if v["ok"] else 422, _public(run) if v["ok"] else {"error": "invalid design", "detail": v})
+        if p == "/api/agent":
+            wl = b.get("wavelength_nm", 351)
+            if wl not in rules.WAVELENGTHS or not b.get("text"):
+                return self._send(422, {"error": "need text and a valid wavelength_nm"})
+            ctx = dict(validate=validate, start_run=start_run, runs=RUNS, log=log, key=_env_key(),
+                       best=lambda w: (current_best(w) or {}).get("design"))
+            if b.get("mode") == "plan":
+                pid = uid("p")
+                threading.Thread(target=_plan_thread, args=(b["text"], wl, ctx, pid), daemon=True).start()
+                return self._send(202, {"status": "started", "plan_id": pid, "plan": f"/api/agent/plan/{pid}"})
+            threading.Thread(target=A.run_agent, args=(b["text"], wl, ctx), daemon=True).start()
+            return self._send(202, {"status": "started", "events": "/api/events (type=log)"})
+        if p == "/api/agent/approve":
+            plan = PLANS.get(b.get("plan_id"))
+            if not plan:
+                return self._send(404, {"error": "plan not found"})
+            with LOCK:
+                if plan["status"] != "planned":
+                    return self._send(409, {"error": f"plan is {plan['status']}"})
+                plan["status"] = "running"
+            ctx = dict(validate=validate, start_run=start_run, runs=RUNS, log=log, key=_env_key())
+            threading.Thread(target=_approve_thread, args=(plan, ctx), daemon=True).start()
+            return self._send(202, {"status": "running", "plan_id": plan["plan_id"]})
+        if p == "/api/chat":
+            q = str(b.get("question") or "").strip()
+            if not q:
+                return self._send(400, {"error": "empty question"})
+            key = _env_key()
+            if not key:
+                return self._send(503, {"error": "no OPENAI_API_KEY configured"})
+            with LOCK:
+                rs = list(RUNS.values())
+            try:
+                return self._send(200, A.chat(q, b.get("history") or [], dict(key=key, runs=rs)))
+            except Exception as e:  # noqa: BLE001
+                return self._send(502, {"error": f"LLM call failed ({type(e).__name__})"})
         if p == "/api/hypotheses":
             return self._send(200, hypotheses(b))
         if p == "/api/campaigns":
@@ -525,4 +656,4 @@ def main(port=8000):
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 8001)

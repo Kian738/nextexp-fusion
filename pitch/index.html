@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NextExp</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:G;src:url(fonts/geist-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:G;src:url(fonts/geist-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:block}
+:root{--ink:#F2F2F2;--dim:#8C8C8C;--faint:#3A3A3A;--hot:#FE9F6D;
+  --uv:#9B7BFF;--gr:#4CC38A;--ir:#D6455D}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden}
+body{display:grid;place-items:center;font-family:G,system-ui,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+body.idle{cursor:none}
+.stage{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));container-type:size;overflow:hidden}
+.s{position:absolute;inset:0;display:none;padding:7cqw 8cqw;box-sizing:border-box}
+.s.on{display:grid}
+/* typographic scale: 12 / 6.4 / 3.2 / 2.2 cqw */
+.xl{font-size:12cqw;font-weight:700;letter-spacing:-.055em;line-height:.9;margin:0}
+.l{font-size:6.4cqw;font-weight:700;letter-spacing:-.04em;line-height:1;margin:0;max-width:72cqw}
+.m{font-size:3.2cqw;font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:0;max-width:60cqw}
+.s p.sub{font-size:2.2cqw;line-height:1.4;color:var(--dim);margin:2.4cqw 0 0;max-width:52cqw}
+.end{align-content:end}
+.mid{align-content:center}
+.two{grid-template-columns:1fr 1fr;column-gap:5cqw;align-items:center}
+.two-r{grid-template-columns:34cqw 1fr;column-gap:4cqw;align-items:center}
+canvas{display:block;width:100%;height:100%}
+.vis{position:relative;height:100%;min-height:0}
+/* element tiles */
+.stack{display:flex;gap:1.2cqw;margin:2.4cqw 0 3cqw}
+.el{width:7cqw;aspect-ratio:1;border:.14cqw solid var(--c);position:relative;box-sizing:border-box}
+.el i{position:absolute;left:.7cqw;top:.5cqw;font-style:normal;font-size:1.2cqw;color:var(--c)}
+.el b{position:absolute;inset:0;display:grid;place-items:center;font-size:3cqw;letter-spacing:-.04em}
+.el small{position:absolute;left:0;right:0;bottom:-2.8cqw;text-align:center;font-size:1.5cqw;color:var(--dim)}
+/* results table */
+table{border-collapse:collapse;margin-top:2.4cqw}
+td{padding:.4cqw 4cqw .4cqw 0;font-size:2.8cqw;vertical-align:baseline}
+td.v{font-size:5.2cqw;font-weight:700;letter-spacing:-.04em}
+td.n{color:var(--dim);font-size:2cqw}
+.chain{display:flex;flex-wrap:wrap;gap:1.4cqw 2.6cqw;margin-top:4cqw;font-size:4.2cqw;font-weight:700;letter-spacing:-.03em;max-width:80cqw}
+.chain span.ai{color:var(--hot)}
+.chain span.dim{color:var(--faint)}
+.pg{position:absolute;right:2.4cqw;bottom:2cqw;font-size:1.1cqw;color:var(--faint)}
+.checks{list-style:none;padding:0;margin:3.4cqw 0 0;display:flex;flex-wrap:wrap;gap:1cqw 3cqw;font-size:2cqw;font-weight:500}.checks li::before{content:"✓ ";color:#FE9F6D;font-weight:700}
+.bars{margin-top:3.4cqw;display:grid;gap:1.4cqw;width:72cqw}
+.bar{display:grid;grid-template-columns:16cqw 1fr 7cqw;align-items:center;gap:2cqw;font-size:2.1cqw;font-weight:500}
+.bar small{color:var(--dim);font-weight:400}
+.bar i{display:block;height:2.6cqw;width:var(--w);border-radius:.3cqw}
+.s.on .bar i{animation:grow 1.6s cubic-bezier(.2,.8,.2,1) .3s both}
+@keyframes grow{from{width:0}}
+.s.on .bar:nth-child(2) i{animation-delay:.8s}.s.on .bar:nth-child(3) i{animation-delay:1.3s}
+.bar b{font-size:3.4cqw;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right}
+@media (prefers-reduced-motion:reduce){.s.on .bar i{animation:none}}
+.dots{display:grid;grid-template-columns:repeat(16,1fr);gap:1cqw;align-content:center}
+.dots i{aspect-ratio:1;border-radius:50%;background:#262626}
+.dots i.w{background:#FE9F6D}
+.s.on .dots i.f{animation:lit .5s ease both}
+@keyframes lit{from{background:#262626}to{background:#7a4b33}}
+.bars.u .bar{grid-template-columns:22cqw 1fr 12cqw}.bars.u b{font-size:2.6cqw}
+.choc{display:flex;gap:1.2cqw;margin-top:3cqw}.choc i{width:13cqw;height:6cqw;border-radius:.5cqw;background:repeating-linear-gradient(90deg,#6b4129 0 3cqw,#4e2e1c 3cqw 3.25cqw)}.choc i.h{width:6.5cqw}
+.s.on .choc i{animation:pop .6s cubic-bezier(.2,.8,.2,1) both}.s.on .choc i:nth-child(2){animation-delay:.25s}.s.on .choc i:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{opacity:0;transform:translateY(2cqw) scale(.9)}}
+@media (prefers-reduced-motion:reduce){.s.on .choc i{animation:none}}
+.salt{width:1.7cqw;aspect-ratio:1;border-radius:50%;background:var(--ink);display:inline-block;vertical-align:middle;margin-left:2cqw}
+</style></head><body>
+<div class="stage">
+
+<section class="s end"><p class="xl">One megajoule.</p><div class="choc"><i></i><i></i><i class="h"></i></div><p class="sub">Two and a half chocolate bars. 100&nbsp;kcal each, 420&nbsp;kJ.</p></section>
+
+<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><div class="bars u"><div class="bar"><span>World<small> · average</small></span><i style="--w:1%;background:#777"></i><b>3.4&nbsp;TW</b></div><div class="bar"><span>Our laser<small> · 15 ns</small></span><i style="--w:100%;background:#FE9F6D"></i><b>330&nbsp;TW</b></div></div><p class="sub">A hundred times humanity's average electricity output, for the blink of a pulse.</p></section>
+
+<section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.5 mm across, in a shell of under 100 µm.</p></section>
+
+<section class="s end"><p class="l">Squeeze too hard, and it heats up and pushes back.</p><p class="sub">Too gentle, and the 15 ns run out first. The pulse shape, the radius and every layer have to be right at the same time.</p></section>
+
+<section class="s two" data-k="search"><div><p class="l" id="nr">5,000 tries.</p><p class="sub">We didn't guess. An optimiser proposed designs and MULTI-IFE simulated each one, around the clock, on a gaming PC and a €4 cloud server.</p></div><div class="vis"><canvas id="cv-search"></canvas></div></section>
+
+<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. One of our top designs, played back a few hundred million times slower.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
+
+<section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><div class="bars u"><div class="bar"><span>Water</span><i style="--w:1.1%;background:#777"></i><b>1&nbsp;g/cc</b></div><div class="bar"><span>Lead</span><i style="--w:12.5%;background:#aaa"></i><b>11&nbsp;g/cc</b></div><div class="bar"><span>Our fuel<small> · peak</small></span><i style="--w:100%;background:var(--uv)"></i><b>≈90&nbsp;g/cc</b></div></div><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
+
+<section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries <small>search</small></span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final <small>full fidelity</small></span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.5% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
+
+<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside as a heat shield, carbon outside as the ablator. Then it shaped the pulse into Kidder's 1970s isentropic ramp.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
+
+<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><div class="bars" id="res"></div><p class="sub">Twice the energy in infrared still loses. With power capped, extra energy only stretches the pulse.</p></section>
+
+<section class="s end"><p class="l">The AI never sets a score.</p>
+ <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
+ <p class="sub">The language model proposes and explains. The simulation decides, and a human signs off before any compute is spent.</p></section>
+
+<section class="s two" data-k="scale"><div><p class="l">Add a machine, get more tries.</p><p class="sub">Every worker appends to one log. Last night: 7 workers on a PC and a €4 ARM server, matching bit for bit. Tomorrow: a cluster. Next: the agent picks its own hypotheses.</p></div><div class="vis dots" id="dots"></div></section>
+
+<section class="s end"><p class="xl">Ask it something.</p></section>
+
+<section class="s end"><p class="l">Two and a half chocolate bars.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp.</p></section>
+
+<div class="pg" id="pg"></div></div>
+<script src="data.js"></script><script src="implosion.js" onerror="window.IMP=null"></script>
+<script>
+const SUB=window.SUB||{},HIST=window.HIST||{},S=[...document.querySelectorAll('.s')];let i=0;
+const best351=(SUB[351]||{}).rhoR||0.94,REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+document.getElementById('close').textContent=fmt(best351,2);
+const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:[13,'Al','#8FA3AD'],W:[74,'W','#FE9F6D']};
+const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
+{const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
+{const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
+ res.innerHTML=[351,527,1053].map(w=>{const v=(SUB[w]||{}).rhoR||0;return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:var(${W[w][2]})"></i><b>${fmt(v,2)}</b></div>`}).join('')}
+dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
+nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
+
+function ctx(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);return [x,r.width,r.height]}
+let anim=0;function stop(){cancelAnimationFrame(anim)}
+function tween(ms,f){if(REDUCED){f(1);return}const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms);f(k);if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+
+// every run, in order, with the best-so-far line
+function drawSearch(){const c=document.getElementById('cv-search');const [x,W,H]=ctx(c);
+ const pts=[];for(const w of [351,527,1053])(HIST[w]||[]).forEach((v,j)=>pts.push([w,j/(HIST[w].length||1),v]));
+ const col={351:'#9B7BFF',527:'#4CC38A',1053:'#D6455D'},ymax=1.0,pad=28;
+ tween(2600,k=>{x.clearRect(0,0,W,H);x.fillStyle='#3A3A3A';x.font='500 12px G';x.fillText('ρR, g/cm²',0,12);
+  for(const y of [0.25,0.5,0.75,1.0]){const py=H-pad-(y/ymax)*(H-pad-20);x.fillStyle='#1c1c1c';x.fillRect(0,py,W,1);x.fillStyle='#555';x.fillText(y.toFixed(2),W-30,py-4)}
+  const bestY={};for(const [w,f,v] of pts){if(f>k)continue;const px=f*(W-40),py=H-pad-(Math.min(v,ymax)/ymax)*(H-pad-20);x.fillStyle=col[w]+'88';x.fillRect(px,py,2,2)}
+  for(const w of [351,527,1053]){const h=HIST[w]||[];let b=0;x.strokeStyle=col[w];x.lineWidth=2;x.beginPath();const n=Math.floor(h.length*k);
+   for(let j=0;j<n;j++){b=Math.max(b,h[j]);const px=j/h.length*(W-40),py=H-pad-(Math.min(b,ymax)/ymax)*(H-pad-20);j?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}
+  x.fillStyle='#555';x.fillText('runs, in the order they finished',0,H-6)})}
+
+// streak camera: real r(t) of the fuel and ablator boundaries, density as heat
+function drawStreak(){const c=document.getElementById('cv-streak');const [x,W,H]=ctx(c);const I=window.IMP;
+ if(!I){x.fillStyle='#555';x.font='500 14px G';x.fillText('implosion data missing (run pitch/implosion.py)',0,20);rr.textContent=fmt(best351,2);return}
+ const T=I.t.length,tmax=I.t[T-1],R0=I.R0,pad=24,X=t=>t/tmax*(W-10),Y=r=>H-pad-(r/(R0*1.1))*(H-pad-10);
+ const heat=v=>{const s=Math.min(1,Math.max(0,v));const a=[[0,0,4],[59,15,112],[140,41,129],[222,73,104],[254,159,109],[252,253,191]];const f=s*(a.length-1),k=Math.floor(f),u=f-k,p=a[k],q=a[Math.min(k+1,a.length-1)];return `rgb(${p.map((c,i)=>Math.round(c+(q[i]-c)*u))})`};
+ const dmax=Math.max(...I.dens.flat().filter(Number.isFinite));
+ const NC=Math.round(W/3),L=(A,j,u)=>A[j]+(A[Math.min(j+1,T-1)]-A[j])*u;
+ const fr=t=>{let j=0;while(j<T-2&&I.t[j+1]<t)j++;const u=Math.min(1,Math.max(0,(t-I.t[j])/(I.t[j+1]-I.t[j])));return [j,u]};
+ const cols=[...Array(NC)].map((_,c)=>{const t=c/NC*tmax,[j,u]=fr(t);return {t,f:L(I.fuel,j,u),a:(I.abl||[]).map(A=>L(A,j,u)),d:I.dens[j].map((v,q)=>v+((I.dens[j+1]||I.dens[j])[q]-v)*u),r:L(I.rhoR,j,u)}});
+ tween(5200,k=>{const n=Math.max(1,Math.floor(NC*k)),cw=(W-10)/NC;x.clearRect(0,0,W,H);let best=0;
+  for(let c=0;c<n;c++){const C=cols[c],m=C.d.length,x0=c*cw;best=Math.max(best,C.r);
+   for(let q=0;q<m;q++){const r0=C.f*q/m,r1=C.f*(q+1)/m;x.fillStyle=heat(Math.log10(1+C.d[q])/Math.log10(1+dmax));x.fillRect(x0,Y(r1),cw+.6,Y(r0)-Y(r1)+1)}
+   C.a.forEach((a,li)=>{const inner=li?C.a[li-1]:C.f;x.fillStyle=li?'rgba(255,255,255,.06)':'#8FA3AD';x.fillRect(x0,Y(a),cw+.6,Math.max(1,Y(inner)-Y(a)))})}
+  const tj=cols[n-1].t;rr.textContent=fmt(k>=1?I.rhoRmax||best:best,2);
+  if(tj>=I.tpk){const g=Math.max(.25,1-(tj-I.tpk)/2);x.strokeStyle=`rgba(254,159,109,${g})`;x.lineWidth=2;x.beginPath();x.moveTo(X(I.tpk),0);x.lineTo(X(I.tpk),H-pad);x.stroke()}
+  x.fillStyle='#555';x.font='500 12px G';x.fillText('radius',0,12);x.fillText(`time, 0 to ${tmax.toFixed(0)} ns`,0,H-6)});
+}
+
+function drawPulse(){const c=document.getElementById('cv-pulse');const [x,W,H]=ctx(c);const p=(SUB[351]||{}).pulse;if(!p)return;
+ const [t,P]=p,tm=Math.max(...t),pad=24,X=v=>v/tm*(W-10),Y=v=>H-pad-v/340*(H-pad-16);
+ tween(1600,k=>{x.clearRect(0,0,W,H);x.fillStyle='#1c1c1c';x.fillRect(0,Y(330),W,1);x.fillStyle='#555';x.font='500 12px G';x.fillText('330 TW cap',W-80,Y(330)-6);
+  x.strokeStyle='#FE9F6D';x.lineWidth=2.5;x.beginPath();t.forEach((v,j)=>{if(v/tm>k)return;j?x.lineTo(X(v),Y(P[j])):x.moveTo(X(v),Y(P[j]))});x.stroke();
+  x.fillStyle='#555';x.fillText('laser power',0,12);x.fillText('0 to 15 ns',0,H-6)})}
+
+function count(el,to,ms,f){tween(ms,k=>el.textContent=f(to*(1-Math.pow(1-k,3))))}
+function enter(){stop();const k=S[i].dataset.k;
+ if(k==='search'){drawSearch();count(nr,window.NRUNS||5000,2600,v=>fmt(v,0)+' tries.')}
+ if(k==='streak')drawStreak();if(k==='design')drawPulse()}
+function go(k){k=Math.max(0,Math.min(S.length-1,k));S[i].classList.remove('on');i=k;S[i].classList.add('on');pg.textContent=(i+1)+'/'+S.length;history.replaceState(null,'','#'+(i+1));enter()}
+addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].includes(e.key))go(i-1);else if(e.key==='f')document.documentElement.requestFullscreen?.();else if(e.key==='r')enter()});
+addEventListener('click',e=>go(i+(e.clientX>innerWidth/4?1:-1)));
+let idle;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),1500)});
+addEventListener('resize',enter);
+addEventListener('hashchange',()=>{const k=(parseInt(location.hash.slice(1))||1)-1;if(k!==i)go(k)});
+document.fonts.ready.then(()=>go((parseInt(location.hash.slice(1))||1)-1));
+</script></body></html>

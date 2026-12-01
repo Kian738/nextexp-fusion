@@ -1,1 +1,1 @@
-"""nextexp: closed-loop experiment design benchmark (numpy/pandas/sklearn only)."""
+"""nextexp: agentic design of laser-driven DT compression with MULTI-IFE."""
