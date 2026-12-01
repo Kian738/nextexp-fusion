@@ -21,7 +21,6 @@
       <a href="#design" data-nav="design">Design</a>
       <a href="#leaderboard" data-nav="leaderboard">Leaderboard</a>
       <a href="#params" data-nav="params">Parameters</a>
-      <a href="/static/board.html">Board</a>
     </nav>
   </header>
 
@@ -53,7 +52,7 @@
           </div>
         </div>
 
-        <div class="card ai-card">
+        <div class="card ai-card" hidden style="display:none">
           <div class="card-head">
             <h3 class="card-title">Ask the AI</h3>
             <span class="muted">Claude Opus 5.5 drafts a design · GPT-5.5 critiques it</span>
@@ -165,7 +164,7 @@
 
             <div class="group">
               <h3 class="group-title">Checks &amp; run</h3>
-              <label class="check"><input type="checkbox" id="f-aival" checked> AI pre-run validation (Claude Opus 5.5 + GPT-5.5)</label>
+              <label class="check"><input type="checkbox" id="f-aival"> AI pre-run validation (Claude Opus 5.5 + GPT-5.5)</label>
               <div class="run-row">
                 <button id="run-btn" class="btn primary big" type="button" disabled>Run simulation</button>
                 <span id="run-hint" class="muted"></span>
