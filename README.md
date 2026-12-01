@@ -8,9 +8,9 @@ Final designs are scored at scoring fidelity. See [`docs/SUBMISSION.md`](docs/SU
 
 | Wavelength | Energy | Design | ρR (g/cm²) |
 |---|---|---|---|
-| 351 nm | 1.0 MJ | Al (thin, inner) + C, foot and ramp pulse | 0.840 |
-| 527 nm | 1.5 MJ | Al + C, picket, foot and ramp pulse | 0.788 |
-| 1053 nm | 2.0 MJ | Al + C, picket, foot and ramp pulse | 0.554 |
+| 351 nm | 1.0 MJ | Al 22 µm (inner) + C 70 µm, foot and ramp pulse | **0.941** |
+| 527 nm | 1.5 MJ | Al 59 µm + C 27 µm, picket, foot and ramp pulse | **0.813** |
+| 1053 nm | 2.0 MJ | Al 61 µm + C 57 µm, picket, foot and ramp pulse | **0.554** |
 
 **Efficiency (quick-run fidelity):** the shortest wavelength gives the most ρR at every energy. At 1 MJ, 351 nm gives 0.93 g/cm². At 2 MJ, 1053 nm gives 0.52 g/cm². More energy does not help. The 330 TW power cap and the 15 ns window both bind. Figures are in [`docs/figs/`](docs/figs).
 

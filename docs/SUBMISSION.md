@@ -4,9 +4,9 @@ Decks are in `submission/<wl>_fort.12`, with the full design and checks in `subm
 
 | λ | Energy | ρR (g/cm²) | Ablator (inner → outer) | R_DT | Peak power | ±1% radius robustness |
 |---|---|---|---|---|---|---|
-| 351 nm | 1.0 MJ | **0.840** | Al 7.8 µm + C 66 µm | 771 µm | 330 TW | 0.82 – 0.86 |
-| 527 nm | 1.5 MJ | _see 527.json_ | Al + C, picket pulse | | ≤ 330 TW | |
-| 1053 nm | 2.0 MJ | _see 1053.json_ | Al + C, picket pulse | | ≤ 330 TW | |
+| 351 nm | 1.0 MJ (0.9995 reported) | **0.941** | Al 22.1 µm + C 69.7 µm | 738 µm | 329.6 TW | 0.939 – 0.943 |
+| 527 nm | 1.5 MJ (1.4985 reported) | **0.813** | Al 59.2 µm + C 26.6 µm, picket pulse | 834 µm | 330 TW | 0.810 – 0.815 |
+| 1053 nm | 2.0 MJ (1.9989 reported) | **0.554** | Al 61.4 µm + C 56.5 µm, picket pulse | 910 µm | 330 TW | 0.553 – 0.555 |
 
 **Checks on every deck:**
 - the design passes `rules.validate`;
@@ -37,4 +37,4 @@ Decks are in `submission/<wl>_fort.12`, with the full design and checks in `subm
 1. Portfolio CMA-ES over recipes (Be, Al, C, Al+C, C+Al, three-layer stacks), with the pulse as foot + power-law ramp (5 parameters) plus an optional picket (3 parameters).
 2. Refine, then **polish at scoring fidelity**. Quick-run scores overstate ρR by up to about 10%, so the final ranking is done at scoring fidelity only.
 3. Physics checks run on every candidate: convergence ratio, late stagnation, absorption bounds, single-dump ρR spikes. The LLM triages and explains; it never scores.
-4. About 4k MULTI runs in total, on the PC (WSL, 5 workers) and the VPS (ARM, 2 workers). Logs are in `runs/campaigns/`.
+4. About 5.1k MULTI runs in total, on the PC (WSL, 5 workers) and the VPS (ARM, 2 workers). Logs are in `runs/campaigns/`.

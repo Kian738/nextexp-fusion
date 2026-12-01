@@ -1,14 +1,17 @@
 # Backlog
 
 ## Open
+- [ ] 351 nm ρR ≥ 1.0 not reached (best 0.941). Next: BIPOP restarts and a free-form pulse at scoring fidelity.
 - [ ] Remove the MULTI-IFE binary, source and tables (`cockpit/sim/`) before the repo goes public. The CPC licence forbids it.
-- [ ] Confirm the cockpit reads from the nextexp API on `:8001`. `cockpit/app/server.py` has its own `/api/runs`.
 - [ ] Correct "Be ≫ Al" in `cockpit/PLAN.md`. With an optimised pulse, Al (inner) + C (outer) wins at every wavelength.
 - [ ] BIPOP-CMA restarts for global search.
 - [ ] Surrogate MLP screening of candidate designs.
 - [ ] Platform-managed compute dispatch (SSH workers) instead of manual orchestration.
 
 ## Done
+- [x] Final scores at scoring fidelity: 351 nm **0.941**, 527 nm **0.813**, 1053 nm **0.554** g/cm². Energy calibrated, ±1% robust. About 5.1k MULTI runs.
+- [x] Board page (`cockpit/app/static/board.html`) reads the nextexp API on `:8001` (`?api=` overrides); element tiles styled.
+- [x] Repo cleanup: legacy optimiser, old prompts and dead tests removed; AGENTS.md and CLAUDE.md current.
 - [x] Submission decks for 351, 527 and 1053 nm, re-scored at scoring fidelity (`submission/`). See [SUBMISSION.md](SUBMISSION.md).
 - [x] Efficiency study: best ρR per wavelength and energy, with physics explanation (`runs/efficiency.jsonl`).
 - [x] Agent flow: ask, plan, approve, run, explain.

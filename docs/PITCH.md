@@ -70,7 +70,7 @@ Keep both in your pockets until their slide.
 **Backup answers:**
 - **Fidelity:** the final numbers are re-run at scoring fidelity (400 DT cells, 100 ns). Quick runs overstate ρR by up to 10%.
 - **Rules:** energy is calibrated to within 0.5% of the budget, P ≤ 330 TW, the pulse stays inside 0–15 ns, and there is no CH or HDC. The C layer is 2.0 g/cc graphite.
-- **Robustness:** ρR holds within ±2.5% when the radius is perturbed by ±1%.
+- **Robustness:** ρR stays within 0.939–0.943 (±0.3%) when the DT radius is perturbed by ±1%.
 - **Negative results:**
   - Three-layer stacks didn't help.
   - Be alone reached 0.85.

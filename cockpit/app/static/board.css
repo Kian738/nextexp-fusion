@@ -382,3 +382,70 @@ table.eff td.best {
   .wrap { padding-left: 16px; padding-right: 16px; }
   .card { padding: 12px; }
 }
+
+/* element tiles, shared with style.css */
+/* ===================== ELEMENT TILES (periodic table) ===================== */
+.el-tile {
+  --tile: 56px;
+  --el-bg: #EEF1F3;
+  position: relative;
+  display: inline-block;
+  width: var(--tile);
+  height: var(--tile);
+  flex: none;
+  border-radius: calc(var(--tile) * .12);
+  background: var(--el-bg);
+  color: #12151A;
+  border: 1px solid rgba(0, 0, 0, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 6px rgba(0, 0, 0, .14);
+  text-align: center;
+  user-select: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.el-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 14px rgba(0, 0, 0, .22);
+}
+.el-z,
+.el-mass,
+.el-tag {
+  position: absolute;
+  line-height: 1;
+  font-family: ui-monospace, monospace;
+  color: rgba(18, 21, 26, .75);
+  font-variant-numeric: tabular-nums;
+}
+.el-z { top: 7%; left: 9%; font-size: max(6px, calc(var(--tile) * .17)); }
+.el-mass {
+  left: 0; right: 0; bottom: 6%;
+  font-size: max(5.5px, calc(var(--tile) * .15));
+  letter-spacing: -0.01em;
+}
+.el-tag {
+  top: 8%; right: 8%;
+  font-size: max(5.5px, calc(var(--tile) * .14));
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-family: inherit;
+}
+.el-sym {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(9px, calc(var(--tile) * .42));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #0B0D10;
+}
+.el-fuel .el-sym { font-size: max(8px, calc(var(--tile) * .34)); }
+.el-fuel { border-color: rgba(46, 143, 168, .55); }
+.stack-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stack-arrow { color: #888; font-size: 16px; line-height: 1; }
