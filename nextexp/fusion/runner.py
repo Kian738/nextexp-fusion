@@ -50,7 +50,9 @@ def _laser_fn(design):
     return lambda x: float(np.interp(x, t, p, left=0.0, right=0.0))
 
 
-def run(design, workdir=None, timeout=300, scoring=False, n_dt=120, abl_cell_um=None, dt_bout_ns=0.4, use_cache=True):
+def run(design, workdir=None, timeout=300, scoring=False, n_dt=120, abl_cell_um=None, dt_bout_ns=None, use_cache=True):
+    if dt_bout_ns is None:  # scoring reruns sample the stagnation peak (~0.3 ns wide) finely; fast runs keep 0.4 ns
+        dt_bout_ns = 0.05 if scoring else 0.4
     try:
         text = D.write_deck(design, n_dt=n_dt, abl_cell_um=abl_cell_um, scoring=scoring, dt_bout_ns=dt_bout_ns)
         plan = D.layer_plan(design, n_dt, abl_cell_um, scoring)

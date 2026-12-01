@@ -69,3 +69,15 @@ if __name__ == "__main__":
         if k.startswith("test_"):
             f()
             print("ok", k)
+
+
+def test_scoring_dt_bout_default():
+    seen = []
+    orig = runner.D.write_deck
+    runner.D.write_deck = lambda d, **kw: (seen.append(kw["dt_bout_ns"]), (_ for _ in ()).throw(ValueError("stop")))[1]
+    try:
+        runner.run(design(), scoring=True)
+        runner.run(design())
+    finally:
+        runner.D.write_deck = orig
+    assert seen == [0.05, 0.4]
