@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MULTI-IFE Cockpit · Marvel Fusion</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="#design">
+      <span class="logo-mark" aria-hidden="true"></span>
+      <span class="logo-strong">Marvel Fusion</span>
+      <span class="logo-dot">·</span>
+      <span class="logo-thin">MULTI-IFE Cockpit</span>
+    </a>
+    <nav class="navpills" aria-label="Main navigation">
+      <a href="#design" data-nav="design">Design</a>
+      <a href="#leaderboard" data-nav="leaderboard">Leaderboard</a>
+      <a href="#params" data-nav="params">Parameters</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-label="Introduction">
+    <div class="hero-beams" aria-hidden="true">
+      <div class="beam b1"></div>
+      <div class="beam b2"></div>
+      <div class="beam b3"></div>
+      <div class="beam r b4"></div>
+      <div class="beam r b5"></div>
+      <div class="beam r b6"></div>
+      <div class="focus"></div>
+    </div>
+    <div class="hero-inner">
+      <h1>Compress the fuel.</h1>
+      <p class="sub">1D laser direct drive · MULTI-IFE m150304 · ρR scored by the jury definition</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ======================================================== DESIGN -->
+    <section id="view-design" class="view" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Target designer</div>
+            <h2 class="big-title">Design</h2>
+            <p class="lede muted">Set the free parameters of your target and laser pulse. The preview checks the rules live; the run uses the unmodified MULTI-IFE code.</p>
+          </div>
+        </div>
+
+        <div class="card ai-card">
+          <div class="card-head">
+            <h3 class="card-title">Ask the AI</h3>
+            <span class="muted">Claude Opus 5.5 drafts a design · GPT-5.5 critiques it</span>
+          </div>
+          <div class="ai-row">
+            <label class="field grow">
+              <span class="flabel">Hypothesis</span>
+              <textarea id="ai-hypothesis" rows="3" placeholder="e.g. A thinner Be shell with a steeper Kidder ramp raises implosion velocity without breaking the shell."></textarea>
+            </label>
+            <div class="ai-controls">
+              <label class="field">
+                <span class="flabel">Wavelength</span>
+                <select id="ai-wavelength">
+                  <option value="351">351 nm</option>
+                  <option value="527">527 nm</option>
+                  <option value="1053">1053 nm</option>
+                </select>
+              </label>
+              <button id="ai-draft" class="btn" type="button">Draft design</button>
+            </div>
+          </div>
+          <div id="ai-wait" class="ai-wait" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Claude Opus 5.5 is drafting and GPT-5.5 is critiquing — this can take 30–60 s…</span>
+          </div>
+          <div id="ai-out" class="ai-out" hidden>
+            <div class="ai-col">
+              <div id="ai-rat-label" class="ai-label">Rationale</div>
+              <div id="ai-rationale" class="md"></div>
+            </div>
+            <div class="ai-col">
+              <div id="ai-crit-label" class="ai-label">Critique</div>
+              <div id="ai-critique" class="md"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="design-grid">
+          <form id="design-form" class="design-form" novalidate autocomplete="off">
+            <div class="group">
+              <h3 class="group-title">Identity</h3>
+              <label class="field">
+                <span class="flabel">Name</span>
+                <input id="f-name" type="text" maxlength="60" placeholder="e.g. Be60 steep Kidder">
+              </label>
+              <label class="field">
+                <span class="flabel">Hypothesis <em>optional</em></span>
+                <textarea id="f-hypothesis" rows="2" placeholder="What do you expect this design to show?"></textarea>
+              </label>
+            </div>
+
+            <div class="group">
+              <h3 class="group-title">Laser wavelength <span class="muted">each wavelength has its own energy budget</span></h3>
+              <div id="f-wl" class="segmented" role="group" aria-label="Laser wavelength">
+                <button type="button" data-wl="351"><b>351 nm</b><small data-budget="351">1.0 MJ budget</small></button>
+                <button type="button" data-wl="527"><b>527 nm</b><small data-budget="527">1.5 MJ budget</small></button>
+                <button type="button" data-wl="1053"><b>1053 nm</b><small data-budget="1053">2.0 MJ budget</small></button>
+              </div>
+            </div>
+
+            <div class="group">
+              <h3 class="group-title">Target</h3>
+              <div class="row2">
+                <label class="field">
+                  <span class="flabel">DT radius <em>µm</em></span>
+                  <input id="f-rdt" type="number" step="any" min="0" inputmode="decimal" value="900">
+                  <small class="hint">radius of the solid cryogenic DT sphere</small>
+                </label>
+              </div>
+              <div class="flabel">Ablator layers <em>inner → outer · thickness in µm</em></div>
+              <div id="layers" class="layers"></div>
+              <button id="add-layer" class="btn ghost small" type="button">+ add layer</button>
+            </div>
+
+            <div class="group">
+              <h3 class="group-title">Laser pulse</h3>
+              <div id="pulse-tabs" class="tabs" role="tablist" aria-label="Pulse mode">
+                <button type="button" role="tab" data-mode="kidder">Kidder ramp</button>
+                <button type="button" role="tab" data-mode="foot_ramp">Foot + ramp</button>
+                <button type="button" role="tab" data-mode="table">Table</button>
+              </div>
+              <div class="pulse-pane" data-pane="kidder">
+                <p class="hint">Self-similar Kidder compression ramp, auto-scaled to the energy budget and clipped at 330 TW.</p>
+                <div id="fields-kidder" class="grid-fields"></div>
+              </div>
+              <div class="pulse-pane" data-pane="foot_ramp" hidden>
+                <p class="hint">Low foot, linear ramp to a flat top; auto-scaled to the energy budget.</p>
+                <div id="fields-foot_ramp" class="grid-fields"></div>
+              </div>
+              <div class="pulse-pane" data-pane="table" hidden>
+                <label class="field">
+                  <span class="flabel">Power table <em>t_ns, P_TW — one pair per line</em></span>
+                  <textarea id="f-table" rows="9" class="mono" spellcheck="false"></textarea>
+                  <small class="hint">0–15 ns, must start and end at P = 0, spacing ≥ 0.1 ns, ≤ 100 points. Lines starting with # are ignored.</small>
+                </label>
+                <label class="check"><input type="checkbox" id="f-scale" checked> scale to energy budget</label>
+              </div>
+            </div>
+
+            <div class="group">
+              <h3 class="group-title">Zoning</h3>
+              <div id="f-zoning" class="segmented" role="group" aria-label="Zoning">
+                <button type="button" data-zoning="coarse"><b>Coarse</b><small>fast, ~10 s</small></button>
+                <button type="button" data-zoning="scoring"><b>Scoring grid</b><small>jury zoning, slow</small></button>
+                <button type="button" data-zoning="custom"><b>Custom</b><small>set the grid yourself</small></button>
+              </div>
+              <div id="fields-zoning" class="grid-fields zoning-fields" hidden></div>
+            </div>
+
+            <div class="group">
+              <h3 class="group-title">Checks &amp; run</h3>
+              <label class="check"><input type="checkbox" id="f-aival" checked> AI pre-run validation (Claude Opus 5.5 + GPT-5.5)</label>
+              <div class="run-row">
+                <button id="run-btn" class="btn primary big" type="button" disabled>Run simulation</button>
+                <span id="run-hint" class="muted"></span>
+              </div>
+            </div>
+          </form>
+
+          <aside id="preview" class="preview panel-dark" aria-label="Live preview">
+            <div class="panel-title">Live preview</div>
+            <div id="pv-pulse" class="plot plot-pv"></div>
+            <div id="pv-stats" class="chips"></div>
+            <div class="pv-target">
+              <svg id="pv-target" viewBox="0 0 220 220" role="img" aria-label="Target cross-section to scale"></svg>
+              <div id="pv-legend" class="legend"></div>
+            </div>
+            <ul id="pv-msgs" class="msgs"></ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== RUN DETAIL -->
+    <section id="view-run" class="view" hidden>
+      <div class="wrap">
+        <a href="#leaderboard" class="back">← Leaderboard</a>
+        <div class="run-head">
+          <div class="run-title">
+            <div id="run-id" class="eyebrow"></div>
+            <h2 id="run-name" class="big-title">Run</h2>
+            <div id="run-badges" class="badges"></div>
+          </div>
+          <div class="run-actions">
+            <a id="run-download" class="btn ghost" href="#">Download input file</a>
+            <button id="run-load" class="btn" type="button">Load into designer</button>
+          </div>
+        </div>
+
+        <ol id="run-stepper" class="stepper"></ol>
+        <p id="run-status" class="run-status muted"></p>
+
+        <div id="run-kpis" class="kpis"></div>
+
+        <div class="anim panel-dark">
+          <div class="panel-title">Implosion</div>
+          <div class="anim-controls">
+            <button id="anim-play" class="btn primary small" type="button">Play</button>
+            <label class="speed">
+              <span>Speed</span>
+              <select id="anim-speed">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+            </label>
+            <input type="range" id="anim-slider" min="0" max="0" value="0" step="1" aria-label="Animation time">
+            <span id="anim-time" class="mono anim-time">t = — ns</span>
+            <button id="anim-peak" class="btn ghost-dark small" type="button">Jump to peak</button>
+            <label class="check dark"><input type="checkbox" id="anim-zoom"> auto-zoom</label>
+          </div>
+          <div id="anim-empty" class="anim-empty">Waiting for simulation output…</div>
+          <div id="anim-grid" class="anim-grid" hidden>
+            <div class="anim-canvas">
+              <div id="canvas-box" class="canvas-box">
+                <canvas id="anim-canvas" width="480" height="480" aria-label="Target cross-section animation"></canvas>
+              </div>
+              <div class="colorbar">
+                <canvas id="anim-cbar" width="256" height="10" aria-hidden="true"></canvas>
+                <div class="cbar-labels">
+                  <span id="cbar-min"></span>
+                  <span>ρ [g/cc], log scale · dashed ring = DT / ablator interface</span>
+                  <span id="cbar-max"></span>
+                </div>
+              </div>
+            </div>
+            <div id="plot-rho" class="plot plot-anim area-rho"></div>
+            <div id="plot-rt" class="plot plot-anim area-rt"></div>
+            <div id="plot-pulse" class="plot plot-anim area-pulse"></div>
+            <div id="plot-rhor" class="plot plot-anim area-rhor"></div>
+          </div>
+        </div>
+
+        <div id="run-msgs" class="run-msgs"></div>
+
+        <div class="ai-panels">
+          <div class="card">
+            <h3 class="card-title">Pre-run validation</h3>
+            <div id="ai-pre"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Post-run analysis</h3>
+            <div id="ai-post"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== LEADERBOARD -->
+    <section id="view-leaderboard" class="view" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Ranking</div>
+            <h2 class="big-title">Leaderboard</h2>
+            <p class="lede muted">Volume-averaged ρR of the DT core (sphere holding ≥ 50 % of the fuel mass), maximised over radius and time.</p>
+          </div>
+          <div class="filters">
+            <div id="lb-wl" class="pillgroup" role="group" aria-label="Wavelength filter">
+              <button type="button" data-wl="all" class="active">All</button>
+              <button type="button" data-wl="351">351 nm</button>
+              <button type="button" data-wl="527">527 nm</button>
+              <button type="button" data-wl="1053">1053 nm</button>
+            </div>
+            <label class="check"><input type="checkbox" id="lb-scoring"> scoring-grid only</label>
+          </div>
+        </div>
+
+        <div id="lb-best" class="best-cards"></div>
+
+        <div class="table-wrap">
+          <table class="lb">
+            <thead>
+              <tr>
+                <th>#</th><th>Name</th><th>λ nm</th><th>ρR <em>g/cm²</em></th><th>t_peak <em>ns</em></th>
+                <th>ρ_max <em>g/cc</em></th><th>R_DT <em>µm</em></th><th>Zoning</th><th>Status</th><th>AI</th><th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="lb-body"></tbody>
+          </table>
+          <p id="lb-empty" class="lb-empty muted" hidden>No runs yet — design a target and press “Run simulation”.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== PARAMETERS -->
+    <section id="view-params" class="view" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Rules</div>
+            <h2 class="big-title">Parameters</h2>
+            <p class="lede muted">What you control and what the organisers fixed.</p>
+          </div>
+        </div>
+        <div class="params-grid">
+          <div>
+            <h3 class="card-title">Free / ranged parameters you control</h3>
+            <div class="table-wrap">
+              <table id="params-free" class="ptable"></table>
+            </div>
+          </div>
+          <div>
+            <h3 class="card-title">Fixed by the organisers</h3>
+            <div class="table-wrap">
+              <table id="params-fixed" class="ptable"></table>
+            </div>
+          </div>
+        </div>
+        <div id="params-extra" class="params-extra"></div>
+        <p class="note">Note: laser energy and peak power are taken from MULTI's own report in the jury's scoring run (scoring-grid zoning). The energy of your pulse must match the budget of the chosen wavelength.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Marvel Fusion · MULTI-IFE Cockpit</span>
+      <span class="footer-sub">local tool · 1D radiation hydrodynamics</span>
+    </div>
+  </footer>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

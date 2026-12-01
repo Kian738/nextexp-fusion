@@ -1,0 +1,4 @@
+.env
+sim/runs/
+__pycache__/
+app/codegen/log/
