@@ -3,7 +3,9 @@ import numpy as np
 
 from . import rules
 
-RECIPES = {"Be": ["Be"], "Al": ["Al"], "C": ["C"], "Al+C": ["Al", "C"], "C+Al": ["C", "Al"]}
+RECIPES = {"Be": ["Be"], "Al": ["Al"], "C": ["C"], "Al+C": ["Al", "C"], "C+Al": ["C", "Al"],
+           "Al+C+Be": ["Al", "C", "Be"], "Al+Be+C": ["Al", "Be", "C"], "C+Al+C": ["C", "Al", "C"], "Be+Al+C": ["Be", "Al", "C"],
+           "Al+C+Al": ["Al", "C", "Al"]}
 N_PULSE = 5  # P_f, t_f, alpha, P_peak, t_end
 N_PICKET = 3  # picket power, picket width, pause after picket ("p" recipes: adiabat shaping, Skupsky/LLE style)
 
