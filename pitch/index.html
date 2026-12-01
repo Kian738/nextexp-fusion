@@ -53,6 +53,7 @@ td.n{color:var(--dim);font-size:2cqw}
 .dots i.w{background:#FE9F6D}
 .s.on .dots i.f{animation:lit .5s ease both}
 @keyframes lit{from{background:#262626}to{background:#7a4b33}}
+#res .bar{grid-template-columns:16cqw 1fr 12cqw}#res b small{font-size:2cqw}
 .bars.u .bar{grid-template-columns:22cqw 1fr 12cqw}.bars.u b{font-size:2.6cqw}
 .choc{display:flex;gap:1.2cqw;margin-top:3cqw}.choc i{width:13cqw;height:6cqw;border-radius:.5cqw;background:repeating-linear-gradient(90deg,#6b4129 0 3cqw,#4e2e1c 3cqw 3.25cqw)}.choc i.h{width:6.5cqw}
 .s.on .choc i{animation:pop .6s cubic-bezier(.2,.8,.2,1) both}.s.on .choc i:nth-child(2){animation-delay:.25s}.s.on .choc i:nth-child(3){animation-delay:.5s}
@@ -83,7 +84,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside as a heat shield, carbon outside as the ablator. Then it shaped the pulse into Kidder's 1970s isentropic ramp.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
 
-<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><div class="bars" id="res"></div><p class="sub">Twice the energy in infrared still loses. With power capped, extra energy only stretches the pulse.</p></section>
+<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><div class="bars" id="res" style="--bw:1"></div><p class="sub">Colour: best run that passes our physics check. Grey: the theoretical best, possible only because the code ignores laser–plasma instabilities. Twice the energy in infrared still loses.</p></section>
 
 <section class="s end"><p class="l">The AI never sets a score.</p>
  <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
@@ -108,7 +109,8 @@ const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:
 const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
 {const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
 {const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
- res.innerHTML=[351,527,1053].map(w=>{const v=(SUB[w]||{}).rhoR||0;return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:var(${W[w][2]})"></i><b>${fmt(v,2)}</b></div>`}).join('')}
+ const OK={351:0.899,527:0.472,1053:0.389};
+ res.innerHTML=[351,527,1053].map(w=>{const v=(SUB[w]||{}).rhoR||0,f=OK[w];return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:#2e2e2e;position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;height:auto;width:${f/v*100}%;background:var(${W[w][2]});animation:none"></i></i><b>${fmt(f,2)} <small style="color:var(--faint);font-weight:500">${fmt(v,2)}</small></b></div>`}).join('')}
 if(window.dots)dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
 nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
 
