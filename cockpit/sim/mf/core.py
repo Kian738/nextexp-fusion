@@ -37,12 +37,13 @@ SCORING_DT_CELLS = 400
 SCORING_ABL_DX_UM = 0.15
 
 # Material densities (g/cc) at cryogenic / solid conditions
-RHO = {"DT": 0.225, "Be": 1.85, "Al": 2.70}
+RHO = {"DT": 0.225, "Be": 1.85, "Al": 2.70, "C": 2.0}
 
 # Two consistent opacity families (group counts must match within a run):
 #   "be": 30-group tables (DT20keV, Be20keV)   -> DT + Be
-#   "al": 20-group tables (DT, Al)             -> DT + Al
-FAMILY_OF = {"Be": "be", "Al": "al"}
+#   "al": 20-group tables (DT, Al, Carbon)     -> DT + Al and/or C
+# Carbon: graphite-like 2.0 g/cc with MULTI's distributed 'Carbon' tables (not HDC)
+FAMILY_OF = {"Be": "be", "Al": "al", "C": "al"}
 
 MATERIAL_BLOCKS = {
     ("DT", "be"): """&material
@@ -100,6 +101,22 @@ MATERIAL_BLOCKS = {
    ross_file   = '{T}Al',
    eps_id      = -1,
 /""",
+    ("C", "al"): """&material
+   name        = 'C',
+   zi          = 6.,
+   ai          = 12.011,
+   eeos_id     = 50001001,
+   eeos_file   = '{T}Carbon',
+   ieos_id     = 50001002,
+   ieos_file   = '{T}Carbon',
+   z_id        = 50002000,
+   z_file      = '{T}Carbon',
+   planck_id   = 50003000,
+   planck_file = '{T}Carbon',
+   ross_id     = 50004000,
+   ross_file   = '{T}Carbon',
+   eps_id      = -1,
+/""",
 }
 
 
@@ -154,7 +171,8 @@ def check(d: Design, max_ilambda2: float | None = None, energy_tol: float = 1e-3
         if th <= 0:
             err.append(f"layer {m} thickness must be > 0")
     if d.family == "mixed":
-        err.append("Be and Al tables have different opacity group counts; cannot mix")
+        err.append("Be vs Al/C: Be (30-group) and Al/C (20-group) tables have different "
+                   "opacity group counts; cannot mix Be with Al or C")
     t = [p[0] for p in d.pulse]
     P = [p[1] for p in d.pulse]
     if len(t) < 3:

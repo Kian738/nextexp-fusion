@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MULTI-IFE Cockpit · Marvel Fusion</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/leaderboard.css">
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/physics_ui.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -19,7 +21,6 @@
     <nav class="navpills" aria-label="Main navigation">
       <a href="#design" data-nav="design">Design</a>
       <a href="#leaderboard" data-nav="leaderboard">Leaderboard</a>
-      <a href="#params" data-nav="params">Parameters</a>
     </nav>
   </header>
 
@@ -206,7 +207,25 @@
 
         <div id="run-kpis" class="kpis"></div>
 
-        <div class="anim panel-dark">
+        <div id="run-imported" class="imported panel-dark" hidden>
+          <div class="panel-title">Imported optimiser run</div>
+          <p id="imp-note" class="imp-note"></p>
+          <div class="imp-actions">
+            <button id="imp-replay" class="btn small" type="button" hidden>Re-simulate in cockpit</button>
+            <span id="imp-replay-hint" class="imp-replay-hint"></span>
+          </div>
+          <div class="imp-grid">
+            <div id="imp-pulse" class="plot imp-plot"></div>
+            <div class="imp-side">
+              <div class="imp-sub">Design (inner → outer)</div>
+              <table id="imp-design" class="imp-table"></table>
+              <div class="imp-sub">Campaign</div>
+              <table id="imp-info" class="imp-table"></table>
+            </div>
+          </div>
+        </div>
+
+        <div id="run-anim" class="anim panel-dark">
           <div class="panel-title">Implosion</div>
           <div class="anim-controls">
             <button id="anim-play" class="btn primary small" type="button">Play</button>
@@ -248,7 +267,7 @@
 
         <div id="run-msgs" class="run-msgs"></div>
 
-        <div class="ai-panels">
+        <div id="run-ai" class="ai-panels">
           <div class="card">
             <h3 class="card-title">Pre-run validation</h3>
             <div id="ai-pre"></div>
@@ -281,14 +300,63 @@
           </div>
         </div>
 
+        <div class="lb-filterbar" role="search" aria-label="Leaderboard filters">
+          <label class="lbf"><span>Source</span>
+            <select id="lb-source">
+              <option value="all">All</option>
+              <option value="cockpit">Cockpit</option>
+              <option value="optimiser">Optimiser</option>
+              <option value="submission">Submission</option>
+            </select>
+          </label>
+          <label class="lbf"><span>Material</span>
+            <select id="lb-material"><option value="">All materials</option></select>
+          </label>
+          <label class="lbf"><span>Campaign</span>
+            <select id="lb-campaign"><option value="">All campaigns</option></select>
+          </label>
+          <label class="lbf"><span>Grade</span>
+            <select id="lb-grade" title="A/B: physically plausible · C: physics screen says impossible · F: run failed">
+              <option value="all">All grades</option>
+              <option value="A">A only</option>
+              <option value="AB">A + B (plausible)</option>
+              <option value="C">C (not credible)</option>
+              <option value="F">F (failed)</option>
+            </select>
+          </label>
+          <label class="lbf"><span>Min ρR <em>g/cm²</em></span>
+            <input id="lb-min" type="number" step="any" min="0" inputmode="decimal" placeholder="0.0">
+          </label>
+          <label class="lbf grow"><span>Search</span>
+            <input id="lb-q" type="search" placeholder="name, campaign, recipe, tag">
+          </label>
+          <label class="lbf"><span>Sort</span>
+            <select id="lb-sort">
+              <option value="score">ρR, best first</option>
+              <option value="date">Newest first</option>
+            </select>
+          </label>
+          <label class="lbf"><span>Rows</span>
+            <select id="lb-limit">
+              <option value="300">300</option>
+              <option value="1000">1000</option>
+              <option value="6000">6000</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="lb-valid"> valid only</label>
+          <label class="check" title="Hide grade C (not physically possible) and F (failed) runs"><input type="checkbox" id="lb-working"> hide runs that don't work</label>
+          <span id="lb-count" class="lb-count muted"></span>
+        </div>
+
         <div id="lb-best" class="best-cards"></div>
 
         <div class="table-wrap">
           <table class="lb">
             <thead>
               <tr>
-                <th>#</th><th>Name</th><th>λ nm</th><th>ρR <em>g/cm²</em></th><th>t_peak <em>ns</em></th>
-                <th>ρ_max <em>g/cc</em></th><th>R_DT <em>µm</em></th><th>Zoning</th><th>Status</th><th>AI</th><th>Date</th>
+                <th>#</th><th title="A/B: physically plausible · C: physics screen flags it impossible · F: run failed">Grade</th><th>Name</th><th>λ nm</th><th>ρR <em>g/cm²</em></th><th>t_peak <em>ns</em></th>
+                <th>ρ_max <em>g/cc</em></th><th>R_DT <em>µm</em></th><th>Source</th><th>Campaign / recipe</th>
+                <th>Layers <em>µm</em></th><th>Iλ² <em>W·µm²/cm²</em></th><th>Zoning</th><th>Status</th><th>AI</th><th>Date</th>
               </tr>
             </thead>
             <tbody id="lb-body"></tbody>
@@ -298,34 +366,6 @@
       </div>
     </section>
 
-    <!-- ======================================================== PARAMETERS -->
-    <section id="view-params" class="view" hidden>
-      <div class="wrap">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow">Rules</div>
-            <h2 class="big-title">Parameters</h2>
-            <p class="lede muted">What you control and what the organisers fixed.</p>
-          </div>
-        </div>
-        <div class="params-grid">
-          <div>
-            <h3 class="card-title">Free / ranged parameters you control</h3>
-            <div class="table-wrap">
-              <table id="params-free" class="ptable"></table>
-            </div>
-          </div>
-          <div>
-            <h3 class="card-title">Fixed by the organisers</h3>
-            <div class="table-wrap">
-              <table id="params-fixed" class="ptable"></table>
-            </div>
-          </div>
-        </div>
-        <div id="params-extra" class="params-extra"></div>
-        <p class="note">Note: laser energy and peak power are taken from MULTI's own report in the jury's scoring run (scoring-grid zoning). The energy of your pulse must match the budget of the chosen wavelength.</p>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">

@@ -1,0 +1,118 @@
+/* Leaderboard filter bar and imported-run view. */
+.lb-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 16px 0 20px;
+  margin-bottom: 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.lbf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+  font-size: 12px;
+}
+.lbf > span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5b6270;
+}
+.lbf.grow { flex: 1 1 220px; }
+.lbf select,
+.lbf input {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 12px;
+  border: 1px solid #B7BECC;
+  border-radius: 32px;
+  background: #fff;
+  color: #000;
+  min-width: 0;
+}
+.lbf input[type="number"] { width: 110px; }
+.lbf select:focus,
+.lbf input:focus { outline: none; border-color: #FF4D1A; }
+.lb-count { margin-left: auto; align-self: center; font-size: 13px; }
+
+.table-wrap { overflow-x: auto; }
+table.lb td.layers-cell { white-space: nowrap; font-size: 12px; }
+table.lb td.il2 { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.lb td.il2.warn { color: #d97a00; font-weight: 500; }
+table.lb td.camp .camp-name {
+  font-size: 12px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.lb td.camp .camp-sub { font-size: 11px; color: #5b6270; }
+tr.submission-row td { background: rgba(255, 77, 26, 0.05); }
+
+.badge.src { text-transform: lowercase; }
+.badge.src-cockpit { background: #000; color: #fff; }
+.badge.src-optimiser { background: #2E8FA8; color: #fff; }
+.badge.src-submission { background: #FF4D1A; color: #fff; }
+.badge.submission {
+  background: #FF4D1A;
+  color: #fff;
+  margin-left: 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.checks { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 11px; }
+.chk { color: #5b6270; white-space: nowrap; }
+.chk.yes { color: #1f8a4c; }
+.chk.no { color: #d0341b; }
+
+#run-imported[hidden] { display: none; }
+.imported { margin: 24px 0; padding: 24px; }
+.imp-note { color: #B7BECC; margin: 4px 0 20px; font-size: 14px; }
+.imp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .imp-grid { grid-template-columns: 1fr; }
+}
+.imp-plot { min-height: 300px; }
+.imp-sub {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #B7BECC;
+  margin: 0 0 6px;
+}
+.imp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px; color: #fff; }
+.imp-table th,
+.imp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #222; vertical-align: top; }
+.imp-table th { font-weight: 400; color: #B7BECC; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.imp-table td.k { color: #B7BECC; white-space: nowrap; }
+.imp-table td.v { word-break: break-word; }
+.layer-swatch-sm { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.kpi.warn .kpi-val { color: #d97a00; }
+#run-load:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Physics grade (A/B/C/F) */
+.lb td.grade { text-align: center; }
+.grade-badge { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 6px;
+  font-weight: 600; font-size: 12px; line-height: 18px; text-align: center; cursor: help; }
+.grade-A { background: #d9f2e0; color: #17643a; }
+.grade-B { background: #e8f0d4; color: #4f6115; }
+.grade-C { background: #fbe7cf; color: #8a4b09; }
+.grade-F { background: #f7d7d7; color: #8f1d1d; }
+.grade-na { color: var(--muted, #999); }
+
+/* Runs that don't work (grade C/F): short reason under the name */
+.lb tr.broken td.name .name-txt { color: #555b66; }
+.lb .why-line { margin-top: 3px; font-size: 11px; line-height: 1.35; color: #b42318;
+  max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Opt-in re-simulation of imported runs */
+.imp-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+.imp-replay-hint { font-size: 12px; color: #B7BECC; }

@@ -27,7 +27,9 @@ def claude_long(system, user, max_tokens=64000):
     c = llm._claude_client()
     with c.messages.stream(model=llm.CLAUDE_MODEL, max_tokens=max_tokens, system=system,
                            messages=[{"role": "user", "content": user}]) as s:
-        return s.get_final_text()
+        m = s.get_final_message()
+    print("  [claude stop_reason]", m.stop_reason, m.usage.output_tokens, flush=True)
+    return "".join(b.text for b in m.content if getattr(b, "type", "") == "text")
 
 
 def gpt_long(system, user, max_tokens=64000):

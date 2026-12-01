@@ -12,7 +12,10 @@
   const WLS = [351, 527, 1053];
   const DEFAULT_BUDGET = { 351: 1.0, 527: 1.5, 1053: 2.0 };
   const STORE_KEY = 'mf-cockpit-form-v1';
-  const ID_RE = /^[A-Za-z0-9_-]+$/;
+  const ID_RE = /^[A-Za-z0-9_:.-]+$/;
+  function validId(id) {
+    return typeof id === 'string' && ID_RE.test(id) && id.indexOf('..') < 0 && id.charAt(0) !== '.';
+  }
   const PCFG = { displayModeBar: false, responsive: true };
   const ANIM_FPS = 20;
 
@@ -250,11 +253,12 @@
   }
   function materials() {
     return PARAMS && Array.isArray(PARAMS.materials) && PARAMS.materials.length
-      ? PARAMS.materials.map(String) : ['Be', 'Al'];
+      ? PARAMS.materials.map(String) : ['Be', 'Al', 'C'];
   }
   function matColor(m) {
     if (m === 'Be') return ICE;
     if (m === 'Al') return VIOLET;
+    if (m === 'C') return '#5A5F6B';
     return STEEL;
   }
 
@@ -722,30 +726,123 @@
 
   // ------------------------------------------------------------------ leaderboard
   let lbTimer = null;
-  let lbRows = [];
-  let lbWl = 'all';
+  let lbDebounce = null;
+  let lbSeq = 0;
+  let lbData = { rows: [], total: 0, facets: {}, best: null };
+  let lbSig = '';
+  let lbFacetSig = '';
   let lbErrShown = false;
+  const LB = { wl: 'all', source: 'all', material: '', campaign: '', grade: 'all', working: false, valid: false, scoring: false,
+    min: '', q: '', sort: 'score', limit: 300 };
+  const RUNNING_STATES = ['queued', 'AI validation', 'waiting for CPU slot', 'running MULTI-IFE',
+    'parsing output', 'AI analysis'];
 
   function isValidRow(r) { return !!r.ok && r.status === 'done'; }
-  function isRunningRow(r) { return r.status !== 'done' && r.status !== 'failed'; }
+  function isRunningRow(r) { return (!r.source || r.source === 'cockpit') && RUNNING_STATES.includes(r.status); }
+  function isSubmission(r) { return r.source === 'submission'; }
 
   function startLb() {
+    readLbFilters();
     refreshLb();
     clearInterval(lbTimer);
     lbTimer = setInterval(() => { if (!document.hidden) refreshLb(); }, 5000);
   }
-  function stopLb() { clearInterval(lbTimer); lbTimer = null; }
+  function stopLb() {
+    clearInterval(lbTimer);
+    lbTimer = null;
+    clearTimeout(lbDebounce);
+  }
+
+  function lbVal(id, def) { const el = $(id); return el ? el.value : def; }
+  function lbChk(id) { const el = $(id); return !!(el && el.checked); }
+
+  function readLbFilters() {
+    LB.source = lbVal('lb-source', 'all') || 'all';
+    LB.material = lbVal('lb-material', '') || '';
+    LB.campaign = lbVal('lb-campaign', '') || '';
+    LB.grade = lbVal('lb-grade', 'all') || 'all';
+    LB.min = String(lbVal('lb-min', '') || '').trim();
+    LB.q = String(lbVal('lb-q', '') || '').trim();
+    LB.sort = lbVal('lb-sort', 'score') === 'date' ? 'date' : 'score';
+    LB.limit = Number(lbVal('lb-limit', '300')) || 300;
+    LB.valid = lbChk('lb-valid');
+    LB.working = lbChk('lb-working');
+    LB.scoring = lbChk('lb-scoring');
+  }
+
+  function filtersActive() {
+    return LB.wl !== 'all' || LB.source !== 'all' || !!LB.material || !!LB.campaign || LB.grade !== 'all' || LB.working || LB.valid ||
+      LB.scoring || num(LB.min) != null || !!LB.q;
+  }
+
+  function lbQuery() {
+    const p = new URLSearchParams();
+    if (LB.wl !== 'all') p.set('wl', LB.wl);
+    if (LB.source && LB.source !== 'all') p.set('source', LB.source);
+    if (LB.material) p.set('material', LB.material);
+    if (LB.campaign) p.set('campaign', LB.campaign);
+    if (LB.grade && LB.grade !== 'all') p.set('grade', LB.grade);
+    if (LB.working) p.set('working', '1');
+    p.set('status', LB.valid ? 'ok' : 'all');
+    if (LB.scoring) p.set('zoning', 'scoring');
+    const m = num(LB.min);
+    if (m != null) p.set('min_score', String(m));
+    if (LB.q) p.set('q', LB.q);
+    p.set('sort', LB.sort);
+    p.set('limit', String(LB.limit));
+    return p.toString();
+  }
+
+  function scheduleLb() {
+    clearTimeout(lbDebounce);
+    lbDebounce = setTimeout(refreshLb, 250);
+  }
+
+  function onLbFilter() {
+    readLbFilters();
+    scheduleLb();
+  }
 
   async function refreshLb() {
+    const seq = ++lbSeq;
+    const query = lbQuery();
     try {
-      const rows = await api('/api/runs');
-      lbRows = Array.isArray(rows) ? rows : [];
+      let d = await api('/api/runs?' + query);
+      if (seq !== lbSeq) return;
+      if (Array.isArray(d)) d = { rows: d, total: d.length, facets: {}, best: null };
+      if (!d || typeof d !== 'object') d = { rows: [], total: 0, facets: {}, best: null };
+      if (!Array.isArray(d.rows)) d.rows = [];
       lbErrShown = false;
+      const sig = query + '\u0003' + JSON.stringify(d);
+      if (sig === lbSig) return;
+      lbSig = sig;
+      lbData = d;
+      updateFacets(d.facets || {});
       renderLb();
     } catch (e) {
+      if (seq !== lbSeq) return;
       if (!lbErrShown) toast('Leaderboard: ' + e.message);
       lbErrShown = true;
     }
+  }
+
+  function fillSelect(sel, values, allLabel) {
+    if (!sel) return;
+    const cur = sel.value;
+    const vals = values.slice();
+    if (cur && !vals.includes(cur)) vals.unshift(cur);
+    sel.replaceChildren(h('option', { value: '' }, allLabel), ...vals.map((v) => h('option', { value: v }, v)));
+    sel.value = cur;
+  }
+
+  function updateFacets(f) {
+    const camps = Array.isArray(f.campaigns) ? f.campaigns.map(String) : [];
+    const mats = Array.isArray(f.materials) ? f.materials.map(String) : [];
+    const sig = camps.join('\u0001') + '\u0002' + mats.join('\u0001');
+    if (sig === lbFacetSig) return;
+    lbFacetSig = sig;
+    fillSelect($('lb-material'), mats, 'All materials');
+    fillSelect($('lb-campaign'), camps, 'All campaigns');
   }
 
   function zoningBadge(z) {
@@ -755,87 +852,195 @@
     return h('span', { class: 'badge ' + cls }, label);
   }
 
-  function renderLb() {
-    const scoringOnly = $('lb-scoring').checked;
-    let rows = lbRows.filter((r) => !scoringOnly || r.zoning === 'scoring');
+  function sourceBadge(r) {
+    const s = String((r && r.source) || 'cockpit');
+    const label = s + (r && r.host === 'vps' ? ' · vps' : '');
+    return h('span', { class: 'badge src src-' + s.replace(/[^a-z]/g, '') }, label);
+  }
 
+  function checksMarks(c) {
+    if (!c || typeof c !== 'object') return null;
+    const span = h('span', { class: 'checks' });
+    const items = [['valid', 'valid'], ['reached_100ns', '100 ns'], ['energy_ok', 'energy']];
+    for (const [k, label] of items) {
+      if (!Object.prototype.hasOwnProperty.call(c, k)) continue;
+      const yes = !!c[k];
+      span.appendChild(h('span', { class: 'chk ' + (yes ? 'yes' : 'no'), title: k }, (yes ? '✓ ' : '✗ ') + label));
+    }
+    if (isNum(c.peak_TW)) span.appendChild(h('span', { class: 'chk', title: 'peak_TW' }, 'peak ' + fmt(c.peak_TW, 0) + ' TW'));
+    const rb = c.robustness_R_pm1pct;
+    if (Array.isArray(rb) && rb.length === 2 && isNum(rb[0]) && isNum(rb[1])) {
+      span.appendChild(h('span', { class: 'chk', title: 'ρR with R_DT ±1 %' }, 'R±1 %: ' + fmt(rb[0], 3) + '–' + fmt(rb[1], 3)));
+    }
+    return span;
+  }
+
+  function campaignCell(r) {
+    if (!r.campaign) return '—';
+    const sub = [r.recipe, r.tag, r.gen != null ? 'gen ' + r.gen : null]
+      .filter((x) => x != null && x !== '').join(' · ');
+    return h('div', null,
+      h('div', { class: 'camp-name', title: String(r.campaign) }, String(r.campaign)),
+      sub ? h('div', { class: 'camp-sub' }, sub) : null);
+  }
+
+  function renderBest(rows) {
     const best = $('lb-best');
     best.replaceChildren();
+    const srv = lbData.best && typeof lbData.best === 'object' ? lbData.best : null;
     for (const wl of WLS) {
-      const cand = rows.filter((r) => isValidRow(r) && Number(r.wavelength_nm) === wl && isNum(r.score));
-      cand.sort((a, b) => b.score - a.score);
-      const top = cand[0];
+      let top = null;
+      if (srv) top = srv[String(wl)] || null;
+      else {
+        const cand = rows.filter((r) => isValidRow(r) && Number(r.wavelength_nm) === wl && isNum(r.score));
+        cand.sort((a, b) => b.score - a.score);
+        top = cand[0] || null;
+      }
+      const sub = top ? [top.source || 'cockpit',
+        isNum(top.t_peak_ns) ? 't_peak ' + fmt(top.t_peak_ns, 2) + ' ns' : null,
+        top.zoning || null].filter(Boolean).join(' · ') : null;
       const card = h('div', { class: 'best-card' + (top ? '' : ' empty'), 'data-id': top ? top.id : null,
         tabindex: top ? '0' : null, role: top ? 'link' : null },
         h('div', { class: 'bc-wl' }, wl + ' nm · ' + fmt(budgetMJ(wl), 1) + ' MJ'),
         h('div', { class: 'bc-score' }, top ? fmt(top.score, 3) : '—', h('small', null, ' g/cm²')),
         h('div', { class: 'bc-name' }, top ? (top.name || top.id) : 'no valid run yet'),
-        top ? h('div', { class: 'bc-sub' }, 't_peak ' + fmt(top.t_peak_ns, 2) + ' ns · ' + (top.zoning || '—')) : null);
+        sub ? h('div', { class: 'bc-sub' }, sub) : null);
       best.appendChild(card);
     }
+  }
 
-    rows = rows.filter((r) => lbWl === 'all' || String(r.wavelength_nm) === lbWl);
-    const valid = rows.filter(isValidRow).sort((a, b) => (isNum(b.score) ? b.score : -1) - (isNum(a.score) ? a.score : -1));
-    const running = rows.filter(isRunningRow);
-    const invalid = rows.filter((r) => !isValidRow(r) && !isRunningRow(r));
+  const GRADE_TIPS = {
+    A: 'A: valid run, physically plausible, at most 2 physics warnings',
+    B: 'B: valid run, physically plausible, 3+ physics warnings',
+    C: 'C: valid run, but the physics screen flags it impossible (e.g. laser intensity beyond LPI limits) — result not credible',
+    F: 'F: run failed or invalid',
+  };
+  function gradeBadge(r) {
+    const g = r.grade;
+    if (!g) return h('span', { class: 'grade-na' }, '—');
+    const w = num(r.phys_warnings);
+    const tip = GRADE_TIPS[g] + (w != null && g !== 'F' ? ' · ' + w + ' warning(s)' : '');
+    return h('span', { class: 'grade-badge grade-' + g, title: tip }, g);
+  }
+
+  function lbRow(r, rank, seenTop) {
+    const valid = isValidRow(r);
+    const running = isRunningRow(r);
+    let cls = running ? 'running' : (valid ? 'valid' : (r.status === 'failed' ? 'failed invalid' : 'invalid'));
+    const wlKey = String(r.wavelength_nm);
+    if (valid && !seenTop.has(wlKey)) { seenTop.add(wlKey); cls += ' top'; }
+    if (isSubmission(r)) cls += ' submission-row';
+    if (r.works === false) cls += ' broken';
+    let statusText = r.status || '—';
+    if (r.status === 'done' && !r.ok) statusText = 'invalid';
+    const statusCell = h('td', { class: 'status' },
+      running ? h('span', { class: 'spinner small' }) : null,
+      h('span', { class: 'status-txt' }, String(statusText)));
+    const ai = r.ai_valid === true ? h('span', { class: 'ai-yes', title: 'AI verification passed' }, '✓')
+      : r.ai_valid === false ? h('span', { class: 'ai-no', title: 'AI verification failed' }, '✗')
+        : h('span', { class: 'ai-na' }, '—');
+    const il = num(r.ilambda2);
+    const sub = isSubmission(r);
+    return h('tr', { class: cls, 'data-id': r.id, tabindex: '0' },
+      h('td', { class: 'rank' }, rank != null ? String(rank) : '—'),
+      h('td', { class: 'grade' }, gradeBadge(r)),
+      h('td', { class: 'name' },
+        h('span', { class: 'name-txt' }, String(r.name || r.id)),
+        sub ? h('span', { class: 'badge submission' }, 'SUBMISSION') : null,
+        sub ? checksMarks(r.checks) : null,
+        r.works === false && r.why
+          ? h('div', { class: 'why-line', title: r.why + ' — open the run for the full brief' }, '✗ ' + r.why)
+          : null),
+      h('td', null, r.wavelength_nm != null ? String(r.wavelength_nm) : '—'),
+      h('td', { class: 'score' }, fmt(r.score, 3)),
+      h('td', null, fmt(r.t_peak_ns, 2)),
+      h('td', null, fmt(r.rho_max, 1)),
+      h('td', null, fmt(r.r_dt_um, 0)),
+      h('td', null, sourceBadge(r)),
+      h('td', { class: 'camp' }, campaignCell(r)),
+      h('td', { class: 'layers-cell mono' }, r.layers ? String(r.layers) : '—'),
+      h('td', { class: 'il2' + (il != null && il > 1e15 ? ' warn' : ''),
+        title: il != null && il > 1e15 ? 'above 1e15 W·µm²/cm² (LPI risk)' : null }, fmtExp(il, 1)),
+      h('td', null, zoningBadge(r.zoning)),
+      statusCell,
+      h('td', { class: 'ai' }, ai),
+      h('td', { class: 'date' }, fmtDate(r.created)));
+  }
+
+  function renderLb() {
+    const rows = (Array.isArray(lbData.rows) ? lbData.rows : []).filter((r) => r && typeof r === 'object');
+    const total = isNum(lbData.total) ? lbData.total : rows.length;
+    renderBest(rows);
+
+    const byScore = (a, b) => (isNum(b.score) ? b.score : -1) - (isNum(a.score) ? a.score : -1);
+    const valid = rows.filter(isValidRow).sort(byScore);
+    const rankOf = new Map();
+    valid.forEach((r, i) => rankOf.set(r, i + 1));
+    let ordered;
+    if (LB.sort === 'date') {
+      ordered = rows.slice();
+    } else {
+      const subs = valid.filter(isSubmission).sort((a, b) => Number(a.wavelength_nm) - Number(b.wavelength_nm));
+      ordered = subs.concat(valid.filter((r) => !isSubmission(r)), rows.filter(isRunningRow),
+        rows.filter((r) => !isValidRow(r) && !isRunningRow(r)));
+    }
     const seenTop = new Set();
+    const frag = document.createDocumentFragment();
+    for (const r of ordered) frag.appendChild(lbRow(r, rankOf.get(r), seenTop));
+    $('lb-body').replaceChildren(frag);
 
-    const body = $('lb-body');
-    body.replaceChildren();
-    const addRow = (r, rank, kind) => {
-      let cls = kind === 'running' ? 'running' : (kind === 'invalid' ? (r.status === 'failed' ? 'failed invalid' : 'invalid') : 'valid');
-      if (kind === 'valid' && !seenTop.has(r.wavelength_nm)) { seenTop.add(r.wavelength_nm); cls += ' top'; }
-      let statusText = r.status || '—';
-      if (r.status === 'done' && !r.ok) statusText = 'invalid';
-      const statusCell = h('td', { class: 'status' },
-        kind === 'running' ? h('span', { class: 'spinner small' }) : null,
-        h('span', { class: 'status-txt' }, statusText));
-      const ai = r.ai_valid === true ? h('span', { class: 'ai-yes', title: 'AI verification passed' }, '✓')
-        : r.ai_valid === false ? h('span', { class: 'ai-no', title: 'AI verification failed' }, '✗')
-          : h('span', { class: 'ai-na' }, '—');
-      body.appendChild(h('tr', { class: cls, 'data-id': r.id, tabindex: '0' },
-        h('td', { class: 'rank' }, rank != null ? String(rank) : '—'),
-        h('td', { class: 'name' }, r.name || r.id),
-        h('td', null, r.wavelength_nm != null ? String(r.wavelength_nm) : '—'),
-        h('td', { class: 'score' }, fmt(r.score, 3)),
-        h('td', null, fmt(r.t_peak_ns, 2)),
-        h('td', null, fmt(r.rho_max, 1)),
-        h('td', null, fmt(r.r_dt_um, 0)),
-        h('td', null, zoningBadge(r.zoning)),
-        statusCell,
-        h('td', { class: 'ai' }, ai),
-        h('td', { class: 'date' }, fmtDate(r.created))));
-    };
-    valid.forEach((r, i) => addRow(r, i + 1, 'valid'));
-    running.forEach((r) => addRow(r, null, 'running'));
-    invalid.forEach((r) => addRow(r, null, 'invalid'));
-    $('lb-empty').hidden = rows.length > 0;
+    const count = $('lb-count');
+    if (count) count.textContent = 'showing ' + rows.length + ' of ' + total;
+    const empty = $('lb-empty');
+    empty.hidden = rows.length > 0;
+    if (!rows.length) {
+      empty.textContent = filtersActive()
+        ? 'No runs match the filters.'
+        : 'No runs yet — design a target and press “Run simulation”.';
+    }
   }
 
   function openFromEvent(e) {
     const el = e.target.closest('[data-id]');
-    if (el && el.dataset.id && ID_RE.test(el.dataset.id)) location.hash = '#run/' + encodeURIComponent(el.dataset.id);
+    if (el && el.dataset.id && validId(el.dataset.id)) location.hash = '#run/' + encodeURIComponent(el.dataset.id);
   }
 
   // ------------------------------------------------------------------ run detail
   const STEPS = ['AI validation', 'MULTI-IFE', 'parsing', 'AI analysis', 'done'];
   const STEP_MAP = { 'queued': -1, 'AI validation': 0, 'waiting for CPU slot': 1, 'running MULTI-IFE': 1,
     'parsing output': 2, 'AI analysis': 3, 'done': 5 };
-  const R = { id: null, active: false, token: 0, meta: null, viz: null, vizLoading: false, pollTimer: null };
+  const R = { id: null, src: null, imp: null, active: false, token: 0, meta: null, viz: null,
+    vizLoading: false, pollTimer: null };
   let A = null;
   let animSpeed = 1;
 
+  function setDownload(id) {
+    const dl = $('run-download');
+    if (!dl) return;
+    if (id) {
+      dl.href = '/api/run/' + encodeURIComponent(id) + '/input';
+      dl.setAttribute('download', id + '.input');
+    } else {
+      dl.href = '#';
+      dl.removeAttribute('download');
+    }
+  }
+
   function openRun(id) {
-    if (!id || !ID_RE.test(id)) {
+    if (!validId(id)) {
       leaveRun();
       R.id = null;
+      R.src = null;
+      R.imp = null;
       resetRunView();
       $('run-name').textContent = 'Run not found';
       return;
     }
-    if (R.id === id && R.active) return;
+    if (R.src === id && R.active) return;
     leaveRun();
+    R.src = id;
     R.id = id;
+    R.imp = null;
     R.active = true;
     R.token++;
     R.meta = null;
@@ -855,6 +1060,7 @@
   function resetRunView() {
     pauseAnim();
     A = null;
+    setImportedMode(false);
     $('run-id').textContent = R.id || '';
     $('run-name').textContent = 'Loading…';
     $('run-badges').replaceChildren();
@@ -871,14 +1077,7 @@
     $('anim-slider').value = '0';
     $('anim-time').textContent = 't = — ns';
     $('anim-play').textContent = 'Play';
-    const dl = $('run-download');
-    if (R.id) {
-      dl.href = '/api/run/' + encodeURIComponent(R.id) + '/input';
-      dl.setAttribute('download', R.id + '.input');
-    } else {
-      dl.href = '#';
-      dl.removeAttribute('download');
-    }
+    setDownload(R.id);
     if (hasPlotly()) {
       ['plot-rho', 'plot-rt', 'plot-pulse', 'plot-rhor'].forEach((p) => { const el = $(p); if (el) Plotly.purge(el); });
     }
@@ -890,10 +1089,18 @@
       const meta = await api('/api/run/' + encodeURIComponent(R.id));
       if (token !== R.token) return;
       R.meta = meta || {};
-      renderRunMeta(R.meta);
-      const st = R.meta.status;
-      if (!R.viz && !R.vizLoading && ['parsing output', 'AI analysis', 'done', 'failed'].includes(st)) loadViz(token, 0);
-      if (st === 'done' || st === 'failed') again = false;
+      if (R.meta.imported) {
+        R.imp = R.meta;
+        renderImported(R.meta);
+        again = false;
+        setupReplayButton(R.meta);  // re-simulation is opt-in (costs a MULTI-IFE run + AI calls)
+      } else {
+        renderRunMeta(R.meta);
+        const st = R.meta.status;
+        if (!R.viz && !R.vizLoading &&
+          ['parsing output', 'AI analysis', 'done', 'failed'].includes(st)) loadViz(token, 0);
+        if (st === 'done' || st === 'failed') again = false;
+      }
     } catch (e) {
       if (token !== R.token) return;
       if (e.status === 404) {
@@ -937,7 +1144,62 @@
     }
   }
 
+  function replayLine() {
+    const imp = R.imp || {};
+    const s = imp.result && imp.result.score_g_cm2 != null ? imp.result.score_g_cm2 : imp.score;
+    return 'Re-simulated in the cockpit from imported run ' + String(imp.id || R.src || '') +
+      ' (original ρR ' + fmt(s, 3) + ' g/cm²)';
+  }
+
+  function setupReplayButton(meta) {
+    const btn = $('imp-replay');
+    const hint = $('imp-replay-hint');
+    if (!btn) return;
+    const d = meta.design || {};
+    const complete = Array.isArray(d.layers) && d.layers.length && Array.isArray(d.pulse) && d.pulse.length >= 2 &&
+      num(d.r_dt_um) != null;
+    const existing = validId(meta.replay_id);
+    btn.hidden = false;
+    btn.disabled = !complete;
+    btn.textContent = existing ? 'Show cockpit re-simulation' : 'Re-simulate in cockpit';
+    if (hint) {
+      hint.textContent = !complete ? 'No complete design stored for this run, so it cannot be re-simulated.'
+        : existing ? 'This run was already re-simulated; opens the saved result.'
+          : 'Runs MULTI-IFE on this design with Claude + GPT validation, for the implosion animation.';
+    }
+  }
+
+  async function startReplay(token, imp) {
+    const btn = $('imp-replay');
+    if (btn) { btn.disabled = true; btn.hidden = true; }
+    const hint = $('imp-replay-hint');
+    if (hint) hint.textContent = '';
+    const note = $('imp-note');
+    if (note) note.textContent = 'Starting a cockpit re-simulation of this imported run…';
+    try {
+      const r = await api('/api/replay/' + encodeURIComponent(String(imp.id || R.src)), { body: {} });
+      if (token !== R.token) return;
+      if (!r || !validId(r.id)) throw new Error('server returned no run id');
+      R.id = r.id;
+      R.viz = null;
+      R.vizLoading = false;
+      setDownload(r.id);
+      setImportedMode(false, true);
+      if (note) note.textContent = replayLine();
+      poll(token);
+    } catch (e) {
+      if (token !== R.token) return;
+      const errs = e.data && Array.isArray(e.data.errors) ? e.data.errors : [];
+      if (note) {
+        note.textContent = 'Could not re-simulate this run in the cockpit: ' + e.message +
+          (errs.length ? ' — ' + errs.join('; ') : '');
+      }
+      if (btn) { btn.hidden = false; btn.disabled = false; btn.textContent = 'Try again'; }
+    }
+  }
+
   function renderRunMeta(meta) {
+    if (meta && meta.imported) { renderImported(meta); return; }
     const st = meta.status || 'queued';
     const design = meta.design || {};
     const wl = Number(design.wavelength_nm || (meta.form && meta.form.wavelength_nm)) || null;
@@ -965,6 +1227,203 @@
     renderRunMsgs(meta);
     renderAiPre(meta);
     renderAiPost(meta);
+  }
+
+  // ------------------------------------------------------------------ imported runs
+  function setImportedMode(on, keepPanel) {
+    const show = (id, vis) => {
+      const el = $(id);
+      if (!el) return;
+      el.hidden = !vis;
+      el.style.display = vis ? '' : 'none';
+    };
+    show('run-stepper', !on);
+    show('run-status', !on);
+    show('run-anim', !on);
+    show('run-ai', !on);
+    show('run-download', !on);
+    show('run-imported', on || !!keepPanel);
+    if (!on) { const rb = $('imp-replay'); if (rb) rb.hidden = true; const rh = $('imp-replay-hint'); if (rh) rh.textContent = ''; }
+    const lb = $('run-load');
+    if (lb) { lb.disabled = false; lb.removeAttribute('title'); }
+    if (!on && !keepPanel && hasPlotly()) {
+      const el = $('imp-pulse');
+      if (el && el.data) Plotly.purge(el);
+    }
+  }
+
+  function kpiEl(label, value, unit, sub, cls) {
+    return h('div', { class: 'kpi' + (cls ? ' ' + cls : '') },
+      h('div', { class: 'kpi-val' }, value, unit ? h('small', null, ' ' + unit) : null),
+      h('div', { class: 'kpi-label' }, label),
+      sub ? h('div', { class: 'kpi-sub' }, sub) : null);
+  }
+
+  function layerMat(l) { return String(Array.isArray(l) ? l[0] : ((l && l.material) || '')); }
+  function layerTh(l) { return num(Array.isArray(l) ? l[1] : (l && l.thickness_um)); }
+
+  function checkVal(v) {
+    if (typeof v === 'boolean') return v ? '✓' : '✗';
+    if (Array.isArray(v)) return v.map((x) => (isNum(x) ? fmt(x, 3) : String(x))).join(' – ');
+    if (isNum(v)) return String(Math.round(v * 1000) / 1000);
+    if (v && typeof v === 'object') return JSON.stringify(v);
+    return String(v == null ? '—' : v);
+  }
+
+  function renderImported(meta) {
+    setImportedMode(true);
+    const d = meta.design || {};
+    const wl = Number(d.wavelength_nm) || null;
+    const res = meta.result || {};
+    const pulse = (Array.isArray(d.pulse) ? d.pulse : [])
+      .filter((p) => Array.isArray(p) && isNum(p[0]) && isNum(p[1]));
+    const layers = Array.isArray(d.layers) ? d.layers : [];
+
+    $('run-id').textContent = String(meta.id || R.id) + ' · ' + fmtDate(meta.created);
+    $('run-name').textContent = String(meta.name || meta.id || R.id);
+    const badges = $('run-badges');
+    badges.replaceChildren();
+    if (wl) badges.appendChild(h('span', { class: 'badge wl' }, wl + ' nm'));
+    badges.appendChild(sourceBadge(meta));
+    badges.appendChild(zoningBadge(meta.zoning && meta.zoning.mode));
+    badges.appendChild(h('span', { class: 'badge ' + (meta.ok ? 'ok' : 'bad') },
+      meta.ok ? 'OK' : String(meta.run_status && meta.run_status !== 'done' ? meta.run_status : 'invalid')));
+    if (meta.source === 'submission') badges.appendChild(h('span', { class: 'badge submission' }, 'SUBMISSION'));
+
+    const mats = layers.map(layerMat).filter(Boolean);
+    const allowed = materials();
+    const carbonFree = mats.every((m) => allowed.includes(m));
+    const lb = $('run-load');
+    if (!mats.length || pulse.length < 2 || num(d.r_dt_um) == null) {
+      lb.disabled = true;
+      lb.title = 'no complete design stored for this run';
+    } else if (!carbonFree) {
+      lb.disabled = true;
+      lb.title = 'carbon designs need the optimiser backend';
+    } else {
+      lb.disabled = false;
+      lb.removeAttribute('title');
+    }
+
+    const budget = wl ? budgetMJ(wl) : null;
+    const box = $('run-kpis');
+    box.replaceChildren();
+    box.appendChild(kpiEl('ρR score', fmt(res.score_g_cm2, 3), 'g/cm²',
+      meta.source === 'submission' ? 'scoring fidelity' : 'coarse-grid estimate', 'main'));
+    if (res.t_peak_ns != null) box.appendChild(kpiEl('t_peak', fmt(res.t_peak_ns, 2), 'ns'));
+    if (res.r_peak_um != null) box.appendChild(kpiEl('R at peak', fmt(res.r_peak_um, 1), 'µm'));
+    const laser = num(res.laser_MJ_reported);
+    if (laser != null) {
+      box.appendChild(kpiEl('laser energy (reported)', fmt(laser, 5), 'MJ',
+        budget != null ? 'budget ' + budget.toFixed(1) + ' MJ' : null,
+        budget != null && laser > budget ? 'bad' : ''));
+    } else {
+      const ek = num(meta.energy_kj);
+      box.appendChild(kpiEl('pulse energy', fmt(ek != null ? ek / 1000 : null, 4), 'MJ',
+        (budget != null ? 'budget ' + budget.toFixed(1) + ' MJ · ' : '') + 'from P(t) table'));
+    }
+    box.appendChild(kpiEl('peak power', fmt(meta.peak_tw, 1), 'TW', 'limit ' + fmt(pmaxTW(), 0) + ' TW'));
+    const il = num(meta.ilambda2);
+    box.appendChild(kpiEl('Iλ²', fmtExp(il, 2), 'W·µm²/cm²', 'on initial outer radius',
+      il != null && il > 1e15 ? 'warn' : ''));
+    box.appendChild(kpiEl('R_DT', fmt(d.r_dt_um, 1), 'µm'));
+    box.appendChild(kpiEl('R0', fmt(meta.r0_um, 1), 'µm'));
+    if (res.absorbed_frac != null) box.appendChild(kpiEl('absorbed fraction', fmt(res.absorbed_frac, 3), ''));
+
+    const msgs = $('run-msgs');
+    msgs.replaceChildren();
+    for (const e of (Array.isArray(res.errors) ? res.errors : [])) msgs.appendChild(h('div', { class: 'msg err' }, String(e)));
+    if (meta.source !== 'submission') {
+      msgs.appendChild(h('div', { class: 'msg info' }, 'ρR of optimiser campaign runs is a coarse-grid estimate.'));
+    }
+
+    let note = 'Imported optimiser run - no r-t profile stored; press “Re-simulate in cockpit” for the animation.';
+    if (mats.length && !carbonFree) note += ' This design uses materials the cockpit cannot run (carbon designs need the optimiser backend).';
+    $('imp-note').textContent = note;
+    renderImpDesign(d, meta);
+    renderImpInfo(meta, pulse);
+    plotImpPulse(pulse);
+  }
+
+  function renderImpDesign(d, meta) {
+    const tbl = $('imp-design');
+    if (!tbl) return;
+    const head = h('thead', null, h('tr', null, h('th', null, 'Region'), h('th', null, 'Material'),
+      h('th', null, 'Thickness µm'), h('th', null, 'Outer r µm')));
+    const body = h('tbody');
+    const rdt = num(d.r_dt_um);
+    body.appendChild(h('tr', null, h('td', null, 'core'),
+      h('td', null, h('span', { class: 'layer-swatch-sm', style: 'background:' + TEAL }), ' DT'),
+      h('td', null, fmt(rdt, 1)), h('td', null, fmt(rdt, 1))));
+    let r = rdt;
+    (Array.isArray(d.layers) ? d.layers : []).forEach((l, i) => {
+      const m = layerMat(l);
+      const th = layerTh(l);
+      r = r != null && th != null ? r + th : null;
+      body.appendChild(h('tr', null, h('td', null, 'layer ' + (i + 1)),
+        h('td', null, h('span', { class: 'layer-swatch-sm', style: 'background:' + matColor(m) }), ' ' + (m || '—')),
+        h('td', null, fmt(th, 2)), h('td', null, fmt(r, 1))));
+    });
+    if (!meta.has_design && !(d.layers && d.layers.length)) {
+      body.appendChild(h('tr', null, h('td', { colspan: '4', class: 'muted' }, 'No design stored for this run.')));
+    }
+    tbl.replaceChildren(head, body);
+  }
+
+  function renderImpInfo(meta, pulse) {
+    const tbl = $('imp-info');
+    if (!tbl) return;
+    const x = Array.isArray(meta.x) ? meta.x : null;
+    const rows = [
+      ['Source', meta.source],
+      ['Campaign', meta.campaign],
+      ['File', meta.file],
+      ['Recipe', meta.recipe],
+      ['Tag', meta.tag],
+      ['Generation', meta.gen],
+      ['Run #', meta.n],
+      ['Host', meta.host],
+      ['Optimiser status', meta.run_status],
+      ['Parent best ρR', isNum(meta.parent_best) ? fmt(meta.parent_best, 3) + ' g/cm²' : null],
+      ['Search vector x', x ? x.length + ' dims: ' + x.map((v) => (isNum(v) ? fmt(v, 3) : String(v))).join(', ') : null],
+      ['Zoning', meta.zoning && meta.zoning.mode],
+      ['Pulse points', pulse.length]
+    ];
+    if (meta.checks && typeof meta.checks === 'object') {
+      for (const [k, v] of Object.entries(meta.checks)) rows.push(['check: ' + k, checkVal(v)]);
+    }
+    const body = h('tbody');
+    for (const [k, v] of rows) {
+      if (v == null || v === '') continue;
+      body.appendChild(h('tr', null, h('td', { class: 'k' }, k), h('td', { class: 'v' }, String(v))));
+    }
+    tbl.replaceChildren(body);
+  }
+
+  function plotImpPulse(pulse) {
+    const el = $('imp-pulse');
+    if (!el) return;
+    if (!hasPlotly()) {
+      el.textContent = 'Plotly not available.';
+      return;
+    }
+    if (!pulse.length) {
+      Plotly.purge(el);
+      el.replaceChildren(h('p', { class: 'muted' }, 'No pulse stored for this run.'));
+      return;
+    }
+    const pmax = pmaxTW();
+    Plotly.react(el, [{
+      x: pulse.map((p) => p[0]), y: pulse.map((p) => p[1]), type: 'scatter', mode: 'lines',
+      line: { color: ORANGE, width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(255,77,26,0.18)',
+      hovertemplate: '%{x:.2f} ns<br>%{y:.1f} TW<extra></extra>'
+    }], darkLayout({
+      height: 300,
+      title: plotTitle('Laser power P(t)'),
+      xaxis: { title: axTitle('t [ns]'), rangemode: 'tozero' },
+      yaxis: { title: axTitle('P [TW]'), rangemode: 'tozero' },
+      shapes: pmax ? [hline(pmax, STEEL, 'dot')] : []
+    }), PCFG);
   }
 
   function renderStepper(meta) {
@@ -1016,6 +1475,7 @@
   function renderRunMsgs(meta) {
     const box = $('run-msgs');
     box.replaceChildren();
+    if (R.imp) box.appendChild(h('div', { class: 'msg info' }, replayLine()));
     const res = meta.result || {};
     for (const e of (Array.isArray(res.errors) ? res.errors : [])) box.appendChild(h('div', { class: 'msg err' }, String(e)));
     if (meta.result && res.normal_end === false) box.appendChild(h('div', { class: 'msg warn' }, 'MULTI-IFE did not report a normal end.'));
@@ -1103,7 +1563,7 @@
       r_dt_um: d.r_dt_um,
       layers: d.layers,
       pulse: { mode: 'table', table: Array.isArray(d.pulse) ? d.pulse : [], scale_to_budget: false },
-      zoning: meta.zoning || { mode: 'coarse' }
+      zoning: (!meta.imported && meta.zoning) || { mode: 'coarse' }
     };
   }
 
@@ -1521,7 +1981,7 @@
   }
 
   // ------------------------------------------------------------------ routing
-  const VIEWS = ['design', 'leaderboard', 'run', 'params'];
+  const VIEWS = ['design', 'leaderboard', 'run'];
   let currentView = null;
 
   function resizePlotsIn(ids) {
@@ -1540,7 +2000,10 @@
     if (hsh.startsWith('run/')) { view = 'run'; arg = hsh.slice(4); }
     else if (VIEWS.includes(hsh)) view = hsh;
 
-    for (const v of VIEWS) $('view-' + v).hidden = v !== view;
+    for (const v of VIEWS) {
+      const el = $('view-' + v);
+      if (el) el.hidden = v !== view;
+    }
     const navKey = view === 'run' ? 'leaderboard' : view;
     document.querySelectorAll('.navpills a[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === navKey);
@@ -1554,13 +2017,12 @@
 
     if (view === 'design') resizePlotsIn(['pv-pulse']);
     else if (view === 'leaderboard') startLb();
-    else if (view === 'params') renderParams();
     else if (view === 'run') {
       openRun(arg);
       requestAnimationFrame(() => {
         resizeCanvas();
         drawCanvas();
-        resizePlotsIn(['plot-rho', 'plot-rt', 'plot-pulse', 'plot-rhor']);
+        resizePlotsIn(['plot-rho', 'plot-rt', 'plot-pulse', 'plot-rhor', 'imp-pulse']);
       });
     }
     if (changed) window.scrollTo(0, 0);
@@ -1632,16 +2094,26 @@
     $('lb-wl').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-wl]');
       if (!b) return;
-      lbWl = b.dataset.wl;
+      LB.wl = b.dataset.wl;
       $('lb-wl').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
-      renderLb();
+      onLbFilter();
     });
-    $('lb-scoring').addEventListener('change', renderLb);
+    for (const id of ['lb-scoring', 'lb-source', 'lb-material', 'lb-campaign', 'lb-grade', 'lb-sort', 'lb-limit', 'lb-valid', 'lb-working']) {
+      const el = $(id);
+      if (el) el.addEventListener('change', onLbFilter);
+    }
+    for (const id of ['lb-min', 'lb-q']) {
+      const el = $(id);
+      if (el) el.addEventListener('input', onLbFilter);
+    }
     $('lb-body').addEventListener('click', openFromEvent);
     $('lb-body').addEventListener('keydown', (e) => { if (e.key === 'Enter') openFromEvent(e); });
     $('lb-best').addEventListener('click', openFromEvent);
     $('lb-best').addEventListener('keydown', (e) => { if (e.key === 'Enter') openFromEvent(e); });
 
+    $('imp-replay').addEventListener('click', () => {
+      if (R.imp && R.active) startReplay(R.token, R.imp);
+    });
     $('run-load').addEventListener('click', () => {
       if (!R.meta) { toast('Run not loaded yet.', 'warn'); return; }
       setForm(formFromMeta(R.meta));
@@ -1689,6 +2161,7 @@
           drawCanvas();
           resizePlotsIn(['plot-rho', 'plot-rt', 'plot-pulse', 'plot-rhor']);
         }
+        if (currentView === 'run') resizePlotsIn(['imp-pulse']);
       }, 120);
     });
     document.addEventListener('visibilitychange', () => {

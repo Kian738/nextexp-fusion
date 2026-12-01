@@ -1,0 +1,13 @@
+- Fixed A2: the physics screen now requires the pulse table to start at `t=0`, not merely `t>=0`, matching the rules table and avoiding ambiguous extrapolation before the first point.
+- Fixed A2: added the supplied runner/MULTI pulse-table limit of 100 points so the screen warns before a design can fail in the Fortran input path.
+- Fixed B3/B9 consistency: `r_peak_um` from the core toolkit is the scored radius, not necessarily the full DT outer radius. The code now uses `CR_shell = R_DT·mass_frac^(1/3)/R_score` when `mass_frac` is available.
+- Fixed B9 formula: `0.1786·R_DT·CR²` is only the half-mass special case. The code now uses `S_uniform = ρ_DT0·R_DT[cm]·CR_shell²·mass_frac^(1/3)`.
+- Fixed post-run parsing: `assess_result` now accepts both core result keys (`score`, `rho_max`, `laser_mj`) and alternate UI/meta keys (`score_g_cm2`, `rho_max_g_cc`, `laser_MJ_reported`).
+- Added B2 implementation for absorbed fraction if a result provides `f_abs`, `absorbed_fraction`, or `abs_frac`.
+- Kept Carbon marked impossible in code because the provided runner has no Carbon material block; the markdown now states that Carbon is pending/unsupported rather than physically forbidden in principle.
+- Verified unit conversions: `TW·ns = kJ`, `µm→cm = 1e-4`, `TW→W = 1e12`, `I=P/(4πR²)` in W/cm², and `Iλ²` in W·µm²/cm².
+- Verified tabulated intensities and radius thresholds: 330 TW on R0=1 mm gives `2.63e15 W/cm²`; the listed `R0_min` values follow `sqrt(P/(4πI_cap))`.
+- Verified ablation-pressure examples: `40(I15/λµm)^(2/3)` gives about 153, 117 and 74 Mbar at 351, 527 and 1053 nm for 330 TW on R0=1 mm.
+- Verified degenerate-compression arithmetic: `1 Mbar·cm³/g = 0.1 kJ/mg`, giving `ε≈0.33ρ^(2/3) kJ/mg` and `E_F≈0.122 M[mg] CR² kJ`.
+- Flagged and removed reliance on dubious/unverifiable draft citations: the future-looking Nature 2026 ablation-pressure citation, the future-looking arXiv 2605 2ω-penalty citation, and the incorrect qualitative velocity-nonuniformity scaling `δv/v ∼ (C−1)^−1`.
+- Clarified that 527 nm and 1053 nm wavelength-specific intensity caps are conservative judgement limits stricter than the minimal brief-only `Iλ²` cap.
