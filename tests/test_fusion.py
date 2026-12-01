@@ -64,11 +64,6 @@ def test_integration():
         print(wl, mat, r["runtime_s"], r["rhoR_gcm2"])
 
 
-if __name__ == "__main__":
-    for k, f in list(globals().items()):
-        if k.startswith("test_"):
-            f()
-            print("ok", k)
 
 
 def test_scoring_dt_bout_default():
@@ -93,3 +88,30 @@ def test_physics_checks():
     assert len(w) == 5, w
     ok = dict(run, R_peak_um=100.0, t_peak_ns=12.0, absorbed_frac=0.8, profiles={"rhoR_t": [0.1, 0.5, 0.9, 0.8]})
     assert agent.physics_checks(ok) == []
+
+
+def test_chat_context_and_history_cap():
+    from nextexp import agent
+    run = {"id": "r1", "status": "done", "rhoR_gcm2": 1.234, "R_peak_um": 50.0, "t_peak_ns": 14.0, "absorbed_frac": 0.8,
+           "design": {"wavelength_nm": 351, "dt_radius_um": 800.0, "layers": [{"material": "Be", "thickness_um": 30.0}],
+                      "pulse": {"t_ns": [0, 1, 14, 15], "P_TW": [0, 100, 300, 0]}}}
+    seen = {}
+    orig = agent._chat
+    agent._chat = lambda key, messages, tools=None, timeout=90: seen.update(m=messages) or {"content": " fake "}
+    try:
+        hist = [{"role": "user" if i % 2 else "assistant", "content": f"h{i}"} for i in range(20)]
+        out = agent.chat("why?" + "x" * 3000, hist, dict(key="k", runs=[run]))
+    finally:
+        agent._chat = orig
+    m = seen["m"]
+    assert out == {"answer": "fake"}
+    assert "1.234" in m[0]["content"] and "300 TW" in m[0]["content"]
+    assert len(m) == 1 + 8 + 1 and m[1]["content"] == "h12"
+    assert len(m[-1]["content"]) == 2000
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f()
+            print("ok", k)

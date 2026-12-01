@@ -478,6 +478,19 @@ class H(BaseHTTPRequestHandler):
                        best=lambda w: (current_best(w) or {}).get("design"))
             threading.Thread(target=A.run_agent, args=(b["text"], wl, ctx), daemon=True).start()
             return self._send(202, {"status": "started", "events": "/api/events (type=log)"})
+        if p == "/api/chat":
+            q = str(b.get("question") or "").strip()
+            if not q:
+                return self._send(400, {"error": "empty question"})
+            key = _env_key()
+            if not key:
+                return self._send(503, {"error": "no OPENAI_API_KEY configured"})
+            with LOCK:
+                rs = list(RUNS.values())
+            try:
+                return self._send(200, A.chat(q, b.get("history") or [], dict(key=key, runs=rs)))
+            except Exception as e:  # noqa: BLE001
+                return self._send(502, {"error": f"LLM call failed ({type(e).__name__})"})
         if p == "/api/hypotheses":
             return self._send(200, hypotheses(b))
         if p == "/api/campaigns":

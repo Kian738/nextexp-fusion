@@ -274,3 +274,52 @@ def triage(runs, key=None, top=0.2):
         except Exception:  # noqa: BLE001  - notes are optional garnish
             pass
     return flags
+
+
+# ---------------------------------------------------------------- chat
+CHAT_SYSTEM = (
+    "You are a concise ICF physicist assistant inside the design cockpit. Answer ONLY from the data and background given "
+    "below. If something is not in the data, say so. Never invent run numbers, rhoR values or run ids.\n"
+    "Background: objective is rhoR = 3M/(4*pi*R^2) over >=50% of the DT mass (volume-averaged, g/cm2). Simulations are "
+    "MULTI 1D with inverse-bremsstrahlung absorption only (no LPI, hot electrons or Rayleigh-Taylor). Budgets: 351 nm 1.0 MJ, "
+    "527 nm 1.5 MJ, 1053 nm 2.0 MJ; power cap 330 TW; pulse window 0-15 ns."
+)
+CHAT_HISTORY, CHAT_Q_MAX = 8, 2000
+
+
+def _chat_context(runs, flags):
+    lines = []
+    for wl in sorted(rules.WAVELENGTHS):
+        done = [r for r in runs if r.get("status") == "done" and r.get("rhoR_gcm2")
+                and (r.get("design") or {}).get("wavelength_nm") == wl]
+        if not done:
+            lines.append(f"{wl} nm: no completed runs")
+            continue
+        r = max(done, key=lambda r: r["rhoR_gcm2"])
+        d = r["design"]
+        P = (d.get("pulse") or {}).get("P_TW") or [0]
+        Rp = r.get("R_peak_um")
+        cr = f"{d['dt_radius_um'] / Rp:.1f}" if d.get("dt_radius_um") and Rp else "n/a"
+        layers = "+".join(f"{L['material']} {L['thickness_um']:g}um" for L in d.get("layers", []))
+        lines.append(f"{wl} nm best (run {r.get('id')}, {len(done)} done): rhoR={r['rhoR_gcm2']:.3f} g/cm2, "
+                     f"R_DT={d.get('dt_radius_um')} um, layers={layers}, peak power={max(P):.0f} TW, "
+                     f"t_peak={r.get('t_peak_ns')} ns, convergence R_DT/R_peak={cr}, "
+                     f"physics warnings={physics_checks(r) or 'none'}")
+    if flags:
+        lines.append("Top triage flags: " + "; ".join(
+            f"{f['run_id']} [{f['kind']}] {f['reason']}" for f in flags[:8]))
+    return "\n".join(lines)
+
+
+def chat(question, history, ctx):
+    """Plain completion (no tools) answering a question from the current run data. Returns {"answer": str}."""
+    q = str(question or "").strip()[:CHAT_Q_MAX]
+    runs = list(ctx.get("runs") or [])
+    flags = sorted(triage(runs), key=lambda f: (f["kind"] != "suspicious", -f["rhoR_gcm2"]))
+    msgs = [{"role": "system", "content": CHAT_SYSTEM + "\n\nCurrent data:\n" + _chat_context(runs, flags)}]
+    for h in (history or [])[-CHAT_HISTORY:]:
+        if isinstance(h, dict) and h.get("role") in ("user", "assistant") and h.get("content"):
+            msgs.append({"role": h["role"], "content": str(h["content"])[:CHAT_Q_MAX]})
+    msgs.append({"role": "user", "content": q})
+    m = _chat(ctx["key"], msgs, timeout=60)
+    return {"answer": (m.get("content") or "").strip()}

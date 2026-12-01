@@ -54,6 +54,10 @@ export interface Profiles {    // GET /api/runs/{id}/profiles (downsampled, ~100
 
 export interface Hypothesis { text: string; wavelength_nm: Wavelength; n?: number }   // POST /api/hypotheses -> {id, designs: Design[]} (not yet run)
 
+export interface ChatMessage { role: "user" | "assistant"; content: string }
+export interface ChatRequest { question: string; history?: ChatMessage[] }   // question <=2000 chars, last 8 history msgs used
+export interface ChatResponse { answer: string }
+
 export type Strategy = "bo" | "random" | "llm+bo";
 export interface Campaign {
   id: string; wavelength_nm: Wavelength; strategy: Strategy; budget: number;
@@ -78,6 +82,7 @@ export type Event =            // GET /api/events  (Server-Sent Events, `data:` 
 // GET  /api/runs/{id}                   -> Run
 // GET  /api/runs/{id}/profiles          -> Profiles         (404 until done)
 // POST /api/hypotheses    Hypothesis    -> {id: string, designs: Design[]}
+// POST /api/chat          ChatRequest   -> ChatResponse    (400 empty question, 503 no OpenAI key)
 // POST /api/campaigns     {wavelength_nm, strategy, budget} -> Campaign
 // GET  /api/campaigns                   -> Campaign[]
 // GET  /api/campaigns/{id}              -> Campaign
