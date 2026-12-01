@@ -21,12 +21,17 @@ DISTRO = "Ubuntu"
 BASE = "/tmp/nextexp_multi"
 
 
+NATIVE = os.name != "nt"  # on Linux (e.g. a remote worker) run MULTI directly instead of through WSL
+
+
 def _wsl(script, inp=None, timeout=None):
-    return subprocess.run(["wsl", "-d", DISTRO, "--", "bash", "-c", script], input=inp, capture_output=True,
-                          text=True, timeout=timeout, errors="replace")
+    cmd = ["bash", "-c", script] if NATIVE else ["wsl", "-d", DISTRO, "--", "bash", "-c", script]
+    return subprocess.run(cmd, input=inp, capture_output=True, text=True, timeout=timeout, errors="replace")
 
 
 def _wslpath(p):
+    if NATIVE:
+        return str(p)
     d, rest = str(p).replace("\\", "/").split(":", 1)
     return f"/mnt/{d.lower()}{rest}"
 
