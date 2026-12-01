@@ -4,7 +4,9 @@
 __pycache__/
 data/raw/
 ext/
-runs/
+runs/*
+!runs/campaigns/
+!runs/efficiency.jsonl
 node_modules/
 web/dist/
 .codegraph/

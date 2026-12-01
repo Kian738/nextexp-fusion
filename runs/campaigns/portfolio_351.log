@@ -1,0 +1,9 @@
+[351] stage1 Be: 0.7622
+[351] stage1 Al: 0.6444
+[351] stage1 C: 0.7038
+[351] stage1 Al+C: 0.7868
+[351] stage1 C+Al: 0.6431
+[351] stage2 Al+C: 0.9123
+[351] stage2 Be: 0.8482
+('Al+C', 0.9122715610897636, WindowsPath('F:/Coding/nextexp/runs/campaigns/portfolio_351_1201_120111.jsonl'))
+elapsed 2656s

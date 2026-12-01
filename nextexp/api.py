@@ -186,9 +186,18 @@ def _ingest_loop():
         time.sleep(10)
 
 
+PROF_DIR = ROOT / "data" / "profiles"  # committed snapshot (scripts/snapshot.py): works without MULTI
+
+
 def run_profiles(rid):
     if rid in PROFILES:
         return PROFILES[rid]
+    f = PROF_DIR / f"{rid}.json.gz"
+    if f.exists():
+        PROFILES[rid] = json.loads(gzip.decompress(f.read_bytes()))
+        return PROFILES[rid]
+    if not runner.available():
+        return None
     r = RUNS.get(rid)
     if not r or r["status"] != "done":
         return None
