@@ -63,6 +63,12 @@ td.n{color:var(--dim);font-size:2cqw}
 .s.on .salt{animation:sun 2.2s cubic-bezier(.7,0,.25,1) .4s both}
 @keyframes sun{from{transform:scale(70);background:#FFB347;box-shadow:0 0 .6cqw .3cqw #FE9F6D}70%{background:#FE9F6D;box-shadow:0 0 .4cqw .2cqw #FE9F6D}to{transform:scale(1);background:var(--ink);box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.s.on .salt{animation:none}}
+.hero{font-size:17cqw;letter-spacing:-.065em}.hero small{font-size:3.2cqw;letter-spacing:-.02em;color:var(--dim);margin-left:1cqw}
+.fin{grid-template-columns:1fr auto;align-items:end;column-gap:6cqw}.fin-l .m{margin:0 0 1.2cqw;font-size:2.9cqw;white-space:nowrap}.fin-r{text-align:right}
+.fin .hero{font-size:22cqw;color:var(--hot);line-height:.82}.fin .unit{font-size:2.2cqw;color:var(--ink);margin:1.6cqw 0 0}.fin .ghost{font-size:2.2cqw;color:#5e5e5e;margin:.6cqw 0 0}
+.sign{position:absolute;left:8cqw;top:6cqw;font-size:1.8cqw;font-weight:700;letter-spacing:-.02em;color:var(--dim);margin:0}
+.s.on .fin .hero{animation:pop .9s cubic-bezier(.2,.8,.2,1) .2s both}.s.on .salt.still{animation:none}
+@media (prefers-reduced-motion:reduce){.s.on .fin .hero{animation:none}}
 </style></head><body>
 <div class="stage">
 
@@ -90,13 +96,15 @@ td.n{color:var(--dim);font-size:2cqw}
  <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
  <p class="sub">The language model proposes and explains. The simulation decides, and a human signs off before any compute is spent.</p></section>
 
-<section class="s end"><p class="l">Our checker rejects our own best run.</p><div class="bars u"><div class="bar"><span>LPI limit<small> · 351 nm</small></span><i style="--w:79%;background:#777"></i><b>3.0e15</b></div><div class="bar"><span>Our best run</span><i style="--w:100%;background:#FE9F6D"></i><b>3.8e15</b></div></div><p class="sub">Peak intensity in W/cm². MULTI has no model for laser–plasma instabilities, so the optimiser exploits that gap. The physics check catches it. Best runs that pass: 0.90 at 351&nbsp;nm, 0.47 at 527, 0.39 at 1053. Next: optimise with the limit built in.</p></section>
+<section class="s end"><p class="sub" style="margin:0 0 1.6cqw">Our best run, found this afternoon with tungsten</p><p class="xl hero">1.04<small> g/cm²</small></p><div class="stack" style="margin-top:3cqw"><div class="el" style="--c:#D6455D"><i></i><b>D·T</b><small>DT</small></div><div class="el" style="--c:#7FB8D9"><i>4</i><b>Be</b><small>ablator</small></div><div class="el" style="--c:#FE9F6D"><i>74</i><b>W</b><small>shield</small></div></div><p class="sub">Denser than anything we showed you. Too new for the laptop: the demo runs the older build.</p></section>
+
+<section class="s end"><p class="l">There's a twist.</p><div class="bars u"><div class="bar"><span>LPI limit<small> · 351 nm</small></span><i style="--w:88%;background:#777"></i><b>3.0e15</b></div><div class="bar"><span>Tungsten run<small> · 1.04</small></span><i style="--w:100%;background:#FE9F6D"></i><b>3.4e15</b></div></div><p class="sub">Peak intensity in W/cm². MULTI has no laser–plasma instabilities, and the optimiser found that gap. Our checker catches it. Best run that passes: 0.90 at 351&nbsp;nm.</p></section>
 
 
 
 <section class="s end"><p class="xl">Live in the cockpit.</p></section>
 
-<section class="s end"><p class="l">Two and a half chocolate bars.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp.</p></section>
+<section class="s fin"><div class="fin-l"><p class="m">Two and a half chocolate bars.</p><p class="m">One grain of salt. <span class="salt still"></span></p><p class="m" style="color:var(--dim)">330 terawatts, 15 nanoseconds.</p></div><div class="fin-r"><p class="xl hero" id="close">0.90</p><p class="unit">g/cm², and it passes the physics check</p><p class="ghost">1.04 if the laser behaved</p></div><p class="sign">NextExp</p></section>
 
 <div class="pg" id="pg"></div></div>
 <script src="data.js"></script><script src="implosion.js" onerror="window.IMP=null"></script>
@@ -104,7 +112,6 @@ td.n{color:var(--dim);font-size:2cqw}
 const SUB=window.SUB||{},HIST=window.HIST||{},S=[...document.querySelectorAll('.s')];let i=0;
 const best351=(SUB[351]||{}).rhoR||0.94,REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-document.getElementById('close').textContent=fmt(best351,2);
 const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:[13,'Al','#8FA3AD'],W:[74,'W','#FE9F6D']};
 const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
 {const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
