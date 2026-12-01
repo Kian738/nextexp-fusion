@@ -26,6 +26,7 @@ question ─► agent (plan) ─► human approves ─► CMA-ES portfolio (PC +
 ## Quick start
 
 ```
+python scripts/demo.py                # pitch: API :8001 + cockpit :8050 + deck :8090, opens all
 python -m nextexp.api 8001            # API and SSE on :8001. Browses runs without MULTI.
 python tests/test_fusion.py           # tests
 ```
