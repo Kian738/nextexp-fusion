@@ -1,0 +1,1 @@
+Earlier generic batch-BO work (GB1 protein, Shields arylation). Key result: GP-UCB beats random and the shuffle test passes (advantage vanishes with permuted labels) — evidence the loop learns from data. See RESULTS.md.
