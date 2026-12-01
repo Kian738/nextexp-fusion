@@ -68,7 +68,7 @@ def summarize(recs, plan, laser_fn=None, max_t=100, max_c=100):
     last = recs[-1]
     las = float(last["LASER"][0])
     res = dict(rhoR_gcm2=float(sc[ip, 0]), t_peak_ns=float(t[ip] * 1e9), R_peak_um=float(sc[ip, 1] * 1e4),
-               laser_MJ_reported=las / 1e13, absorbed_frac=float(last["DELAS"][0] / las) if las > 0 else None)
+               laser_MJ_reported=las / 1e13, t_last_ns=float(t[-1] * 1e9), absorbed_frac=float(last["DELAS"][0] / las) if las > 0 else None)
     idx = sorted(set(np.linspace(0, len(recs) - 1, min(max_t, len(recs))).round().astype(int)) | {ip})
     if len(idx) > max_t:
         idx.remove(next(i for i in idx if i != ip and i != 0))
