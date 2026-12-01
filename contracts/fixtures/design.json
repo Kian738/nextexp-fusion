@@ -1,0 +1,33 @@
+{
+ "wavelength_nm": 351,
+ "dt_radius_um": 900.0,
+ "layers": [
+  {
+   "material": "Be",
+   "thickness_um": 40.0
+  }
+ ],
+ "pulse": {
+  "t_ns": [
+   0,
+   0.1,
+   4.0,
+   8.0,
+   10.5,
+   12.0,
+   12.1
+  ],
+  "P_TW": [
+   0.0,
+   4.610419548178884,
+   9.220839096357768,
+   55.32503457814661,
+   276.62517289073304,
+   276.62517289073304,
+   0.0
+  ]
+ },
+ "source": "human",
+ "rationale": "Shaped foot keeps the fuel on a low adiabat.",
+ "id": "d_example"
+}

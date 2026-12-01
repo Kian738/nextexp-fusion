@@ -1,0 +1,21 @@
+{
+  "name": "gb1",
+  "features": [
+    "pos39",
+    "pos40",
+    "pos41",
+    "pos54"
+  ],
+  "categorical": [
+    "pos39",
+    "pos40",
+    "pos41",
+    "pos54"
+  ],
+  "objective": "y",
+  "noise_sd": 0.0,
+  "synthetic": false,
+  "source": "https://github.com/J-SNACKKB/FLIP (splits/gb1/four_mutations_full_data.csv); Wu et al., eLife 5:e16965 (2016)",
+  "license": "Academic Free License 3.0 (FLIP repo LICENSE)",
+  "notes": "Four-site GB1 (positions 39,40,41,54). y = Fitness (higher is better). Rows without numeric Fitness dropped: 0 of 149361. noise_sd not estimated (0.0)."
+}

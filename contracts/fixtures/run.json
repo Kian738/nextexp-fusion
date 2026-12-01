@@ -1,0 +1,45 @@
+{
+ "id": "r_example",
+ "design_id": "d_example",
+ "design": {
+  "wavelength_nm": 351,
+  "dt_radius_um": 900.0,
+  "layers": [
+   {
+    "material": "Be",
+    "thickness_um": 40.0
+   }
+  ],
+  "pulse": {
+   "t_ns": [
+    0,
+    0.1,
+    4.0,
+    8.0,
+    10.5,
+    12.0,
+    12.1
+   ],
+   "P_TW": [
+    0.0,
+    4.610419548178884,
+    9.220839096357768,
+    55.32503457814661,
+    276.62517289073304,
+    276.62517289073304,
+    0.0
+   ]
+  },
+  "source": "human",
+  "rationale": "Shaped foot keeps the fuel on a low adiabat.",
+  "id": "d_example"
+ },
+ "status": "done",
+ "rhoR_gcm2": 1.1852,
+ "t_peak_ns": 16.0,
+ "R_peak_um": 120.0,
+ "laser_MJ_reported": 1.0,
+ "absorbed_frac": 0.85,
+ "runtime_s": 40.0,
+ "created_at": "2026-12-01T10:30:41.143530+00:00"
+}

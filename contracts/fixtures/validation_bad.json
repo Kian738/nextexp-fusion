@@ -1,0 +1,13 @@
+{
+ "ok": false,
+ "energy_MJ": 1.0,
+ "peak_TW": 276.63,
+ "errors": [
+  {
+   "field": "layers[0].material",
+   "rule": "banned_material",
+   "msg": "CH is banned (no CH, no HDC)"
+  }
+ ],
+ "warnings": []
+}

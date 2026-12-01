@@ -1,0 +1,21 @@
+{
+  "name": "shields_arylation",
+  "features": [
+    "base",
+    "ligand",
+    "solvent",
+    "concentration",
+    "temperature"
+  ],
+  "categorical": [
+    "base",
+    "ligand",
+    "solvent"
+  ],
+  "objective": "y",
+  "noise_sd": 0.0,
+  "synthetic": false,
+  "source": "https://github.com/b-shields/edbo (experiments/data/direct_arylation/experiment_index.csv); Shields et al., Nature 590, 89-96 (2021)",
+  "license": "MIT (repo LICENSE)",
+  "notes": "Categoricals are SMILES strings (source has no name column). y = yield (percent). noise_sd not estimated (0.0). Rows with non-numeric yield dropped: 0 of 1728."
+}

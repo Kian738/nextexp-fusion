@@ -1,0 +1,19 @@
+{
+ "name": "fake",
+ "features": [
+  "a",
+  "b",
+  "c",
+  "x"
+ ],
+ "categorical": [
+  "a",
+  "b",
+  "c"
+ ],
+ "objective": "y",
+ "noise_sd": 0.05,
+ "synthetic": true,
+ "source": "synthetic test",
+ "license": "MIT"
+}
