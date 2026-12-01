@@ -11,12 +11,12 @@ Start it from the repo root with:
 ```
 python -m nextexp.api 8001
 ```
-It serves on `http://localhost:8001` with CORS enabled and ingests all runs from `runs/campaigns/*.jsonl` (about 3.8k MULTI runs). Request and response types are in `contracts/types.ts`.
+No MULTI needed on your machine: run logs are committed in `runs/campaigns/`, and r–t profiles for the top 10 designs per wavelength are in `data/profiles/` (served by `/profiles`). It serves on `http://localhost:8001` with CORS enabled and ingests all runs from `runs/campaigns/*.jsonl` (about 3.8k MULTI runs). Request and response types are in `contracts/types.ts`.
 
 | Endpoint | Use |
 |---|---|
-| `GET /api/leaderboard?n=20` | `{351:[…],527:[…],1053:[…]}`: top distinct designs as light rows (id, host, dt_radius_um, layers, rhoR_gcm2) |
-| `GET /api/runs?summary=1&wavelength_nm=351&limit=500` | light rows for scatter plots and history (1.5 MB for all runs, 0.3 s) |
+| `GET /api/leaderboard?n=20[&host=pc\|vps]` | `{351:[…],527:[…],1053:[…]}`: top distinct designs as light rows (id, host, dt_radius_um, layers, rhoR_gcm2) |
+| `GET /api/runs?summary=1&wavelength_nm=351[&host=pc\|vps]&limit=500` | light rows for scatter plots and history (1.5 MB for all runs, 0.3 s) |
 | `GET /api/runs/<id>` | full design, including the pulse `{t_ns, P_TW}` |
 | `GET /api/runs/<id>/profiles` | r–t data: `t_ns, r_um[t][cell], rho_gcc, Te_keV, material_idx[cell], rhoR_t, laser_TW` |
 | `GET /api/submission` | the 3 final designs, with `checks` (valid, reached_100ns, energy_ok, peak_TW, robustness_R_pm1pct) |
@@ -38,7 +38,7 @@ It serves on `http://localhost:8001` with CORS enabled and ingests all runs from
    Reuse your existing animated result view if it fits.
 3. **Efficiency frontier:** a 3×3 grid or line chart of ρR vs λ and energy from `/api/efficiency`. Headline: at equal 1 MJ, 351 nm gives 0.93, 527 nm 0.77 and 1053 nm 0.53, so the shortest wavelength wins.
 4. **Agent panel (hero demo):** text box → `POST /api/agent mode=plan` → plan card (variations, est. time) → **Approve** button → live runs over SSE → verdict. Add a chat box on `/api/chat` next to it.
-5. **Compute pool panel** from `/api/compute`: two host cards (PC and VPS) with workers, run counts and best ρR. Poll every 10 s.
+5. **Compute pool panel** from `/api/compute`: two host cards (PC and VPS) with workers, run counts and best ρR. Poll every 10 s. **Machine selector** (All / PC / VPS): pass `host=` to `/api/leaderboard` and `/api/runs`. "All" (no `host`) is the combined view with only the best distinct designs across machines.
 6. **Optimiser story:** best-so-far vs evaluations for one campaign (`/api/runs?summary=1&campaign_id=…`, cumulative max). Static figures are in `docs/figs/`.
 
 ## Facts to show correctly

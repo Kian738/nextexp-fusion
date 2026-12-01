@@ -289,11 +289,11 @@ def _summary(r):
             "absorbed_frac": r.get("absorbed_frac"), "created_at": r.get("created_at")}
 
 
-def leaderboard(n=20):
-    """-> {wl: [top-n distinct designs, light rows]}"""
+def leaderboard(n=20, host=None):
+    """-> {wl: [top-n distinct designs, light rows]}; host='pc'|'vps' filters by machine, None = combined."""
     out = {}
     with LOCK:
-        done = [r for r in RUNS.values() if r["status"] == "done" and r.get("rhoR_gcm2")]
+        done = [r for r in RUNS.values() if r["status"] == "done" and r.get("rhoR_gcm2") and (not host or _host(r) == host)]
     for wl in rules.WAVELENGTHS:
         rows, seen = [], set()
         for r in sorted((r for r in done if r["design"].get("wavelength_nm") == wl), key=lambda r: -r["rhoR_gcm2"]):
@@ -503,12 +503,14 @@ class H(BaseHTTPRequestHandler):
                     rs = [r for r in rs if r["campaign_id"] == qs["campaign_id"]]
                 if "wavelength_nm" in qs:
                     rs = [r for r in rs if str(r["design"]["wavelength_nm"]) == qs["wavelength_nm"]]
+                if "host" in qs:
+                    rs = [r for r in rs if _host(r) == qs["host"]]
                 if "limit" in qs:
                     rs = rs[:int(qs["limit"])]
                 f = _summary if qs.get("summary") == "1" else _public
                 return self._send(200, [f(r) for r in rs])
         if p == "/api/leaderboard":
-            return self._send(200, leaderboard(int(qs.get("n", 20))))
+            return self._send(200, leaderboard(int(qs.get("n", 20)), qs.get("host")))
         if p == "/api/submission":
             return self._send(200, [json.loads(f.read_text()) for f in sorted((ROOT / "submission").glob("*.json"))])
         if p == "/api/efficiency":
