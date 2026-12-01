@@ -24,15 +24,15 @@ body.idle{cursor:none}
 canvas{display:block;width:100%;height:100%}
 .vis{position:relative;height:100%;min-height:0}
 /* element tiles */
-.stack{display:flex;gap:1.2cqw;margin-top:3cqw}
-.el{width:8.5cqw;aspect-ratio:1;border:.14cqw solid var(--c);position:relative;box-sizing:border-box}
+.stack{display:flex;gap:1.2cqw;margin:2.4cqw 0 3cqw}
+.el{width:7cqw;aspect-ratio:1;border:.14cqw solid var(--c);position:relative;box-sizing:border-box}
 .el i{position:absolute;left:.7cqw;top:.5cqw;font-style:normal;font-size:1.2cqw;color:var(--c)}
-.el b{position:absolute;inset:0;display:grid;place-items:center;font-size:3.6cqw;letter-spacing:-.04em}
+.el b{position:absolute;inset:0;display:grid;place-items:center;font-size:3cqw;letter-spacing:-.04em}
 .el small{position:absolute;left:0;right:0;bottom:-2.8cqw;text-align:center;font-size:1.5cqw;color:var(--dim)}
 /* results table */
-table{border-collapse:collapse;margin-top:3.5cqw}
-td{padding:1.1cqw 3cqw 1.1cqw 0;font-size:3.2cqw;vertical-align:baseline}
-td.v{font-size:6.4cqw;font-weight:700;letter-spacing:-.04em}
+table{border-collapse:collapse;margin-top:2.4cqw}
+td{padding:.4cqw 4cqw .4cqw 0;font-size:2.8cqw;vertical-align:baseline}
+td.v{font-size:5.2cqw;font-weight:700;letter-spacing:-.04em}
 td.n{color:var(--dim);font-size:2cqw}
 .chain{display:flex;flex-wrap:wrap;gap:1.4cqw 2.6cqw;margin-top:4cqw;font-size:4.2cqw;font-weight:700;letter-spacing:-.03em;max-width:80cqw}
 .chain span.ai{color:var(--hot)}
@@ -58,9 +58,9 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="l" id="dense">Six times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
-<section class="s two" data-k="design"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put a few microns of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
+<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put a few microns of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
 
-<section class="s mid"><p class="l">Shorter light squeezes harder.</p><table id="res"></table><p class="sub">Doubling the energy at 1053 nm still loses to 1 MJ at 351 nm. With the power capped at 330 TW, extra energy only stretches the slow part of the pulse.</p></section>
+<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><table id="res"></table><p class="sub">Doubling the energy at 1053 nm still loses to 1 MJ at 351 nm. With the power capped at 330 TW, extra energy only stretches the slow part of the pulse.</p></section>
 
 <section class="s end"><p class="l">The AI never sets a score.</p>
  <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
@@ -111,7 +111,7 @@ function drawStreak(){const c=document.getElementById('cv-streak');const [x,W,H]
  tween(5200,k=>{const n=Math.max(1,Math.floor(NC*k)),cw=(W-10)/NC;x.clearRect(0,0,W,H);let best=0;
   for(let c=0;c<n;c++){const C=cols[c],m=C.d.length,x0=c*cw;best=Math.max(best,C.r);
    for(let q=0;q<m;q++){const r0=C.f*q/m,r1=C.f*(q+1)/m;x.fillStyle=heat(Math.log10(1+C.d[q])/Math.log10(1+dmax));x.fillRect(x0,Y(r1),cw+.6,Y(r0)-Y(r1)+1)}
-   C.a.forEach((a,li)=>{const inner=li?C.a[li-1]:C.f;x.fillStyle=li?'#5a5a5a':'#8FA3AD';x.fillRect(x0,Y(a),cw+.6,Math.max(1,Y(inner)-Y(a)))})}
+   C.a.forEach((a,li)=>{const inner=li?C.a[li-1]:C.f;x.fillStyle=li?'rgba(255,255,255,.06)':'#8FA3AD';x.fillRect(x0,Y(a),cw+.6,Math.max(1,Y(inner)-Y(a)))})}
   const tj=cols[n-1].t;rr.textContent=fmt(k>=1?I.rhoRmax||best:best,2);
   if(tj>=I.tpk){const g=Math.max(.25,1-(tj-I.tpk)/2);x.strokeStyle=`rgba(254,159,109,${g})`;x.lineWidth=2;x.beginPath();x.moveTo(X(I.tpk),0);x.lineTo(X(I.tpk),H-pad);x.stroke()}
   x.fillStyle='#555';x.font='500 12px G';x.fillText('radius',0,12);x.fillText(`time, 0 to ${tmax.toFixed(0)} ns`,0,H-6)});
@@ -132,5 +132,6 @@ addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes
 addEventListener('click',e=>go(i+(e.clientX>innerWidth/4?1:-1)));
 let idle;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),1500)});
 addEventListener('resize',enter);
+addEventListener('hashchange',()=>{const k=(parseInt(location.hash.slice(1))||1)-1;if(k!==i)go(k)});
 document.fonts.ready.then(()=>go((parseInt(location.hash.slice(1))||1)-1));
 </script></body></html>
