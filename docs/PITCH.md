@@ -1,7 +1,7 @@
 # Pitch script (5 min, deck: `pitch/index.html`)
 
 **Props:**
-- a small chocolate bar (about 45 g, 245 kcal, about 1 MJ);
+- a 100 kcal chocolate bar (420 kJ; 2½ bars = 1 MJ);
 - one coarse grain of salt (about 1.5 mm, the size of the fuel ball).
 
 Keep both in your pockets until their slide.
@@ -10,13 +10,12 @@ Keep both in your pockets until their slide.
 
 ---
 
-**1. "This is one megajoule."**
-- Pull the chocolate bar out and hold it up. Say nothing for two seconds.
-- "That's 245 kilocalories. Eat it and you can walk for an hour."
+**1. "One megajoule."** Bars pop in.
+- Hold up the chocolate bar. "420 kilojoules. Two and a half of these: one megajoule."
 
 **2. "Now burn it in 15 nanoseconds. 330 TW."**
 - "Light travels four and a half metres in that time." Point across the stage.
-- "A hundred times humanity's average electricity output."
+- Bars grow: "The world uses 3.4 TW on average. We fire a hundred times that."
 
 **3. "A grain of salt."**
 - Hold up the grain of salt between two fingers. Pause.
@@ -36,7 +35,7 @@ Keep both in your pockets until their slide.
 - "This is our best design, imploding. Time runs left to right, radius bottom to top."
 - "Watch it collapse… there." It flashes, and the counter stops at about 0.94.
 
-**7. "Eight times denser than lead."**
+**7. "Eight times denser than lead."** Bars: water, lead, our fuel.
 - "A millimetre and a half of ice, squeezed into a ball a fifth of a millimetre across."
 - "At 0.3, fusion starts heating itself. We reach three times that."
 
@@ -68,7 +67,7 @@ Keep both in your pockets until their slide.
 
 **14. Close.**
 - Put the chocolate bar and the grain of salt on the table.
-- "One chocolate bar. One grain of salt. 0.94."
+- "Two and a half chocolate bars. One grain of salt. 0.94."
 - "Thank you."
 
 ---
