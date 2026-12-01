@@ -59,9 +59,21 @@ if __name__ == "__main__":
     for _ in range(3):  # energy calibration against MULTI's own integral
         if B * 0.999 <= r["laser_MJ_reported"] <= B:
             break
-        d = calibrate(d, r)
-        r = runner.run(d, scoring=True)
-        print(f"calibrated -> {r.get('rhoR_gcm2')}  E_rep {r.get('laser_MJ_reported')}", flush=True)
+        d2 = calibrate(d, r)
+        r2 = runner.run(d2, scoring=True)
+        if r2.get("status") != "done" or r2.get("laser_MJ_reported") is None:
+            r2 = runner.run(d2, scoring=True, use_cache=False)  # one retry, then fall back
+        print(f"calibrated -> {r2.get('rhoR_gcm2')}  E_rep {r2.get('laser_MJ_reported')}", flush=True)
+        if r2.get("laser_MJ_reported") is None:
+            break
+        d, r = d2, r2
+    if not (r.get("laser_MJ_reported") or 9e9) <= B:  # calibration failed: best candidate already inside the budget
+        ok = [j for j in range(len(res)) if (res[j].get("laser_MJ_reported") or 9e9) <= B]
+        if not ok:
+            sys.exit("no candidate inside the energy budget")
+        i = max(ok, key=lambda j: res[j].get("rhoR_gcm2") or 0)
+        d, r = cands[i][1], res[i]
+        print(f"fallback to in-budget candidate {r.get('rhoR_gcm2')} E_rep {r.get('laser_MJ_reported')}", flush=True)
     if r.get("t_last_ns") is None:  # cached before t_last_ns existed
         r = runner.run(d, scoring=True, use_cache=False)
     rob = []
