@@ -41,7 +41,7 @@ def test_deck_fixed_settings():
     assert max(len(line) for line in txt.splitlines()) <= 80
     sc = deck.layer_plan(d, scoring=True)
     assert sc[0][2] == 400 and sc[1][2] == 200  # 30um / 0.15um
-    for mats in ((("W", 5.0),), (("Be", 5.0), ("Al", 5.0))):
+    for mats in ((("W", 5.0), ("C", 5.0)), (("Be", 5.0), ("Al", 5.0))):
         try:
             deck.write_deck(design(mats=mats))
         except ValueError:
