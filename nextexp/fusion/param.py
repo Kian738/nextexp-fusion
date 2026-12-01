@@ -5,10 +5,18 @@ from . import rules
 
 RECIPES = {"Be": ["Be"], "Al": ["Al"], "C": ["C"], "Al+C": ["Al", "C"], "C+Al": ["C", "Al"]}
 N_PULSE = 5  # P_f, t_f, alpha, P_peak, t_end
+N_PICKET = 3  # picket power, picket width, pause after picket ("p" recipes: adiabat shaping, Skupsky/LLE style)
+
+
+def _base(recipe):
+    return recipe[1:] if recipe[:1] in "fp" else recipe
 
 
 def dim(recipe):
-    return 1 + len(RECIPES[recipe]) + (FREE_K + 1 if recipe.startswith("f") else N_PULSE)
+    n = 1 + len(RECIPES[_base(recipe)])
+    if recipe.startswith("f"):
+        return n + FREE_K + 1
+    return n + N_PULSE + (N_PICKET if recipe.startswith("p") else 0)
 
 
 def _lg(u, lo, hi):
@@ -19,13 +27,18 @@ def _lin(u, lo, hi):
     return float(lo + u * (hi - lo))
 
 
-def pulse_from(u, wavelength_nm, n_knots=32):
+def pulse_from(u, wavelength_nm, n_knots=32, picket=None):
     pf, tf, al, pk, te = u
+    pre_t, pre_P, s = [], [], 0.0
+    if picket is not None:  # 0 -> P_p for w ns -> 0, pause g ns, then the foot+ramp pulse shifted by s
+        P_p, w, g = _lg(picket[0], 5, 330), _lin(picket[1], 0.1, 1.0), _lin(picket[2], 0.1, 3.0)
+        pre_t, pre_P, s = [0.0, 0.1, 0.1 + w, 0.2 + w], [0.0, P_p, P_p, 0.0], 0.2 + w + g
+    t_max = 14.8 - s
     P_f = _lg(pf, 1, 60)
-    t_f = _lin(tf, 1, 12)
+    t_f = _lin(tf, 1, min(12, t_max - 0.6))
     alpha = _lin(al, 0.5, 4)
     P_pk = _lin(pk, 50, 330)
-    t_end = _lin(te, t_f + 0.5, 14.8)
+    t_end = _lin(te, t_f + 0.5, t_max)
     t_c = t_end + 0.3
     S = t_end - t_f
     # ramp knots log-spaced in distance to t_end (dense near the end), spacing >= 0.1 ns
@@ -41,6 +54,8 @@ def pulse_from(u, wavelength_nm, n_knots=32):
     mid = ts[2:-1]
     P[2:-1] = np.minimum(P_pk, P_f * ((t_c - t_f) / (t_c - mid)) ** alpha)
     P[-1] = 0.0
+    if pre_t:
+        ts, P = np.concatenate([pre_t, ts + s]), np.concatenate([pre_P, P])
     B = rules.WAVELENGTHS[wavelength_nm]
     cap = rules.P_MAX_TW * 0.9995
     for _ in range(40):  # rescale to budget; clip at the power cap and redistribute
@@ -56,11 +71,12 @@ def to_design(x, wavelength_nm, recipe):
     if recipe.startswith("f"):
         d = _free_design(x, wavelength_nm, recipe)
         return d if rules.validate(d)["ok"] else None
-    mats = RECIPES[recipe]
+    mats = RECIPES[_base(recipe)]
     n = len(mats)
+    pk = x[1 + n + N_PULSE:1 + n + N_PULSE + N_PICKET] if recipe.startswith("p") else None
     d = {"wavelength_nm": wavelength_nm, "dt_radius_um": _lg(x[0], 300, 3000),
          "layers": [{"material": m, "thickness_um": _lg(x[1 + i], 2, 200)} for i, m in enumerate(mats)],
-         "pulse": pulse_from(x[1 + n:1 + n + N_PULSE], wavelength_nm)}
+         "pulse": pulse_from(x[1 + n:1 + n + N_PULSE], wavelength_nm, picket=pk)}
     return d if rules.validate(d)["ok"] else None
 
 
@@ -69,7 +85,7 @@ def to_design(x, wavelength_nm, recipe):
 # Knots crowd toward t_end (quadratic time warp); energy is fitted to budget with the 330 TW cap.
 FREE_K = 12
 for _r in list(RECIPES):
-    RECIPES["f" + _r] = RECIPES[_r]
+    RECIPES["f" + _r] = RECIPES["p" + _r] = RECIPES[_r]
 P_LO = 0.3
 
 

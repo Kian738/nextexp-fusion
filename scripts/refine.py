@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from nextexp.fusion import campaign as C  # noqa: E402
+from nextexp.fusion import campaign as C, param  # noqa: E402
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -18,7 +18,22 @@ if __name__ == "__main__":
     ap.add_argument("--n-jobs", type=int, default=2)
     a = ap.parse_args()
     rows = [json.loads(l) for l in open(ROOT / "runs" / "efficiency.jsonl")]
-    x0 = max((r for r in rows if r["wl"] == a.wl and r.get("official")), key=lambda r: r["best"])["x"]
+    cand = [(r["best"], r["x"]) for r in rows if r["wl"] == a.wl and r.get("official")]
+    for f in C.OUT.glob("*.jsonl"):  # also any logged run of this recipe in the standard family
+        for l in open(f):
+            r = json.loads(l)
+            if r.get("wl") == a.wl and r.get("recipe") == a.recipe and r.get("rhoR"):
+                cand.append((r["rhoR"], r["x"]))
+    if a.recipe.startswith("p"):  # warm-start the picket family from the best plain design + a weak picket
+        base = a.recipe[1:]
+        for f in C.OUT.glob("*.jsonl"):
+            for l in open(f):
+                r = json.loads(l)
+                if r.get("wl") == a.wl and r.get("recipe") == base and r.get("rhoR"):
+                    cand.append((r["rhoR"], r["x"]))
+        cand = [(v, list(x) + [0.15, 0.2, 0.3]) for v, x in cand if len(x) == param.dim(base)] +                [(v, x) for v, x in cand if len(x) == param.dim(a.recipe)]
+    r0, x0 = max(cand, key=lambda c: c[0])
+    print("warm start", r0, flush=True)
     log = C.Log(C.OUT / f"refine_{a.wl}_{time.strftime('%m%d_%H%M%S')}.jsonl")
     camp = C.Campaign(a.wl, a.recipe, a.popsize, 11, a.n_jobs, x0, log)
     camp.cma.sigma = a.sigma
