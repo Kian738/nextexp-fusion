@@ -38,15 +38,28 @@ td.n{color:var(--dim);font-size:2cqw}
 .chain span.ai{color:var(--hot)}
 .chain span.dim{color:var(--faint)}
 .pg{position:absolute;right:2.4cqw;bottom:2cqw;font-size:1.1cqw;color:var(--faint)}
+.checks{list-style:none;padding:0;margin:3.4cqw 0 0;display:flex;flex-wrap:wrap;gap:1cqw 3cqw;font-size:2cqw;font-weight:500}.checks li::before{content:"✓ ";color:#FE9F6D;font-weight:700}
+.bars{margin-top:3.4cqw;display:grid;gap:1.4cqw;width:72cqw}
+.bar{display:grid;grid-template-columns:16cqw 1fr 7cqw;align-items:center;gap:2cqw;font-size:2.1cqw;font-weight:500}
+.bar small{color:var(--dim);font-weight:400}
+.bar i{display:block;height:2.6cqw;width:var(--w);border-radius:.3cqw}
+.s.on .bar i{animation:grow 1.6s cubic-bezier(.2,.8,.2,1) .3s both}
+@keyframes grow{from{width:0}}
+.s.on .bar:nth-child(2) i{animation-delay:.8s}.s.on .bar:nth-child(3) i{animation-delay:1.3s}
+.bar b{font-size:3.4cqw;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right}
+@media (prefers-reduced-motion:reduce){.s.on .bar i{animation:none}}
+.dots{display:grid;grid-template-columns:repeat(16,1fr);gap:1cqw;align-content:center}
+.dots i{aspect-ratio:1;border-radius:50%;background:#262626}
+.dots i.w{background:#FE9F6D}
+.s.on .dots i.f{animation:lit .5s ease both}
+@keyframes lit{from{background:#262626}to{background:#7a4b33}}
 .salt{width:1.7cqw;aspect-ratio:1;border-radius:50%;background:var(--ink);display:inline-block;vertical-align:middle;margin-left:2cqw}
 </style></head><body>
 <div class="stage">
 
 <section class="s end"><p class="xl">This is one<br>megajoule.</p><p class="sub">A chocolate bar, 245 kcal. Eat it and you can walk for an hour.</p></section>
 
-<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="sub">In 15 nanoseconds, light travels about 4.5 metres, roughly the width of this stage.</p></section>
-
-<section class="s end"><p class="xl" id="tw">330 TW</p><p class="sub">That's about a hundred times the output of every power plant on Earth, for the blink of a laser pulse.</p></section>
+<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="xl" id="tw" style="margin-top:2cqw;color:var(--acc,#FE9F6D)">330 TW</p><p class="sub">A hundred times every power plant on Earth, for the blink of a pulse.</p></section>
 
 <section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.7 mm across, coated in a few dozen microns of ablator.</p></section>
 
@@ -58,13 +71,17 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="l" id="dense">Six times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
-<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put a few microns of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
+<section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries</span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final</span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.1% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
 
-<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><table id="res"></table><p class="sub">Doubling the energy at 1053 nm still loses to 1 MJ at 351 nm. With the power capped at 330 TW, extra energy only stretches the slow part of the pulse.</p></section>
+<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
+
+<section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><div class="bars" id="res"></div><p class="sub">Twice the energy in infrared still loses. With power capped, extra energy only stretches the pulse.</p></section>
 
 <section class="s end"><p class="l">The AI never sets a score.</p>
  <div class="chain"><span>You ask.</span><span class="ai">It plans.</span><span>You approve.</span><span>MULTI simulates.</span><span>Physics checks.</span><span class="ai">It explains.</span></div>
  <p class="sub">The language model proposes and explains. The simulation decides, and a human signs off before any compute is spent.</p></section>
+
+<section class="s two" data-k="scale"><div><p class="l">Add a machine, get more tries.</p><p class="sub">Every worker appends to one log. Last night: 7 workers on a PC and a €4 ARM server, matching bit for bit. Tomorrow: a cluster. Next: the agent picks its own hypotheses.</p></div><div class="vis dots" id="dots"></div></section>
 
 <section class="s end"><p class="xl">Ask it something.</p></section>
 
@@ -81,7 +98,8 @@ const EL={DT:['','D·T','#D6455D'],Be:[4,'Be','#7FB8D9'],C:[6,'C','#BDBDBD'],Al:
 const tile=(m,th)=>{const e=EL[m]||['',m,'#888'];return `<div class="el" style="--c:${e[2]}"><i>${e[0]}</i><b>${e[1]}</b><small>${th}</small></div>`};
 {const d=SUB[351]||{layers:[],R:0};stack.innerHTML=tile('DT',d.R+' µm')+d.layers.map(([m,t])=>tile(m,t+' µm')).join('')}
 {const W={351:['351 nm','1.0 MJ','--uv'],527:['527 nm','1.5 MJ','--gr'],1053:['1053 nm','2.0 MJ','--ir']};
- res.innerHTML=[351,527,1053].map(w=>`<tr><td style="color:var(${W[w][2]})">${W[w][0]}</td><td class="n">${W[w][1]}</td><td class="v">${fmt((SUB[w]||{}).rhoR||0,2)}</td><td class="n">g/cm²</td></tr>`).join('')}
+ res.innerHTML=[351,527,1053].map(w=>{const v=(SUB[w]||{}).rhoR||0;return `<div class="bar"><span style="color:var(${W[w][2]})">${W[w][0]}<small> · ${W[w][1]}</small></span><i style="--w:${v*100}%;background:var(${W[w][2]})"></i><b>${fmt(v,2)}</b></div>`}).join('')}
+dots.innerHTML=Array.from({length:128},(_,k)=>k<7?'<i class="w"></i>':`<i class="f" style="animation-delay:${1.2+k*0.012}s"></i>`).join('');
 nr.textContent=fmt(window.NRUNS||5000,0)+' tries.';
 
 function ctx(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);return [x,r.width,r.height]}
