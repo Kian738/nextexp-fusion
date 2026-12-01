@@ -64,9 +64,12 @@ td.n{color:var(--dim);font-size:2cqw}
 @keyframes sun{from{transform:scale(70);background:#FFB347;box-shadow:0 0 .6cqw .3cqw #FE9F6D}70%{background:#FE9F6D;box-shadow:0 0 .4cqw .2cqw #FE9F6D}to{transform:scale(1);background:var(--ink);box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.s.on .salt{animation:none}}
 .hero{font-size:17cqw;letter-spacing:-.065em}.hero small{font-size:3.2cqw;letter-spacing:-.02em;color:var(--dim);margin-left:1cqw}
-.fin{grid-template-columns:1fr auto;align-items:end;column-gap:6cqw}.fin-l .m{margin:0 0 1.2cqw;font-size:2.9cqw;white-space:nowrap}.fin-r{text-align:right}
-.fin .hero{font-size:22cqw;color:var(--hot);line-height:.82}.fin .unit{font-size:2.2cqw;color:var(--ink);margin:1.6cqw 0 0}.fin .ghost{font-size:2.2cqw;color:#5e5e5e;margin:.6cqw 0 0}
-.sign{position:absolute;left:8cqw;top:6cqw;font-size:1.8cqw;font-weight:700;letter-spacing:-.02em;color:var(--dim);margin:0}
+.fin{grid-template-columns:auto 1fr;align-items:end;column-gap:8cqw}
+.fin-l{display:grid;gap:2.6cqw;padding-bottom:1.4cqw}.fin .row{white-space:nowrap;display:flex;align-items:center;gap:2cqw;font-size:2.4cqw;color:var(--dim)}
+.choc.mini{margin:0;gap:.5cqw}.choc.mini i{width:5cqw;height:2.4cqw;border-radius:.25cqw;background:repeating-linear-gradient(90deg,#6b4129 0 1.2cqw,#4e2e1c 1.2cqw 1.3cqw)}.choc.mini i.h{width:2.5cqw}
+.fin .salt{margin:0 0 0 .4cqw}.fin-r{text-align:right}
+.fin .hero{font-size:24cqw;line-height:.8;letter-spacing:-.07em}.fin .unit{font-size:2.2cqw;color:var(--dim);margin:2cqw 0 0}.fin .ghost{font-size:2.2cqw;color:#555;margin:.5cqw 0 0}
+.thanks{text-align:left}
 .s.on .fin .hero{animation:pop .9s cubic-bezier(.2,.8,.2,1) .2s both}.s.on .salt.still{animation:none}
 @media (prefers-reduced-motion:reduce){.s.on .fin .hero{animation:none}}
 </style></head><body>
@@ -104,7 +107,9 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="xl">Live in the cockpit.</p></section>
 
-<section class="s fin"><div class="fin-l"><p class="m">Two and a half chocolate bars.</p><p class="m">One grain of salt. <span class="salt still"></span></p><p class="m" style="color:var(--dim)">330 terawatts, 15 nanoseconds.</p></div><div class="fin-r"><p class="xl hero" id="close">0.90</p><p class="unit">g/cm², and it passes the physics check</p><p class="ghost">1.04 if the laser behaved</p></div><p class="sign">NextExp</p></section>
+<section class="s fin"><div class="fin-l"><div class="row"><div class="choc mini"><i></i><i></i><i class="h"></i></div><span>One megajoule</span></div><div class="row"><span class="salt still"></span><span>One grain of salt</span></div></div><div class="fin-r"><p class="xl hero" id="close">0.90</p><p class="unit">g/cm² of compressed fuel, and it passes the physics check.</p><p class="ghost">1.04 if the laser behaved.</p></div></section>
+
+<section class="s mid thanks"><p class="xl">Thank you.</p><p class="sub">NextExp. Questions welcome.</p></section>
 
 <div class="pg" id="pg"></div></div>
 <script src="data.js?v=11"></script><script src="implosion.js" onerror="window.IMP=null"></script>
