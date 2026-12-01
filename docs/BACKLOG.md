@@ -1,37 +1,21 @@
-# Backlog (prioritised). Decks due 15:30; pitch 16:15.
+# Backlog
 
-## Now (compression)
-- [x] 3-layer runs: no gain over Al+C
-- [ ] Scoring-fidelity polish (351 at 0.938, 527 and 1053 running)
-- [ ] **15:05 (auto, runs/switchover.sh): stop polishes → `scripts/finalize.py --wl 351/527/1053 --top 6`** (re-score at scoring fidelity, calibrate energy, robustness)
-- [x] Commit `submission/` and write `docs/SUBMISSION.md` (design table, checks, decks)
-- [x] Efficiency answer table plus physics explanation (cap/window binding, n_c ∝ λ⁻², IB-only caveat) in SUBMISSION.md
-
-## Pitch (by 15:30)
-- [ ] Figures:
-  - [x] CMA vs random (done, in docs/figs)
-  - [x] r–t plot of the winners
-  - [x] efficiency frontier
-  - [x] architecture diagram (optimiser → fidelity ladder → physics checks → LLM triage → human approve)
-- [x] Agent demo script: Ask → Plan → Approve → Run → Explain
-- [x] README: how to run (API, cockpit, campaigns, VPS worker)
-
-## Frontend (friend: see docs/FRIEND_PROMPT.md)
-- [ ] Haiku `fe/wow-touches`: element tiles, λ chips, ρR gauge, docs/UX_PLAN.md (running)
-- [ ] Pitch deck `pitch/`
-- [ ] Cockpit wired to `:8001` (leaderboard, implosion view, efficiency, agent, compute pool)
-- [ ] Review the friend's PR `fe/cockpit-wiring`
-
-## Later / optional
-- [ ] BIPOP-CMA restarts for global search
-- [ ] Surrogate MLP screening
-- [ ] Platform-managed compute dispatch (SSH workers) instead of manual orchestration
-- [ ] Remove the MULTI binary, source and tables from `cockpit/` before going public
-
+## Open
+- [ ] Remove the MULTI-IFE binary, source and tables (`cockpit/sim/`) before the repo goes public. The CPC licence forbids it.
+- [ ] Confirm the cockpit reads from the nextexp API on `:8001`. `cockpit/app/server.py` has its own `/api/runs`.
+- [ ] Correct "Be ≫ Al" in `cockpit/PLAN.md`. With an optimised pulse, Al (inner) + C (outer) wins at every wavelength.
+- [ ] BIPOP-CMA restarts for global search.
+- [ ] Surrogate MLP screening of candidate designs.
+- [ ] Platform-managed compute dispatch (SSH workers) instead of manual orchestration.
 
 ## Done
-- [x] Tungsten: Tungsten2015 (MULTI-3D 2026.2 mat_W-1.0, 30 groups) integrated; W combines with Be only. Tested on best Be (0.848 @351): W inner 0.05–0.5 µm → 0.80–0.81, W outer → 0.39–0.53. W hurts (mass + radiation), dropped
-- [x] Picket pulse family (+1–7% at 527 and 1053 nm)
-- [x] Physics plausibility flags; AI chat, plan/approve agent (backend)
-- [x] VPS ARM worker (native MULTI, bit-identical)
-- [x] API: host filter, gzip, profiles from data/profiles (30 snapshots, no MULTI needed), /leaderboard, /submission, /efficiency, /compute, runs?summary=1
+- [x] Submission decks for 351, 527 and 1053 nm, re-scored at scoring fidelity (`submission/`). See [SUBMISSION.md](SUBMISSION.md).
+- [x] Efficiency study: best ρR per wavelength and energy, with physics explanation (`runs/efficiency.jsonl`).
+- [x] Agent flow: ask, plan, approve, run, explain.
+- [x] Physics checks on every run: convergence ratio, late stagnation, absorption bounds, single-dump spikes.
+- [x] Picket pulse family: +1–7% ρR at 527 and 1053 nm.
+- [x] Tungsten layer tested (Tungsten2015, MULTI-3D, 30 groups). W combines only with Be. On the best Be design at 351 nm, a W inner layer gave 0.80–0.81 and a W outer layer gave 0.39–0.53. W hurts. Dropped.
+- [x] VPS ARM worker with a native MULTI build. Results match the PC build bit for bit.
+- [x] API: host filter, gzip, profiles served from `data/profiles/` (no MULTI needed), `/api/leaderboard`, `/api/submission`, `/api/efficiency`, `/api/compute`, and `runs?summary=1`.
+- [x] Figures in `docs/figs/`: CMA-ES vs random, r–t winners, efficiency frontier.
+- [x] Offline HTML pitch deck in `pitch/`.
