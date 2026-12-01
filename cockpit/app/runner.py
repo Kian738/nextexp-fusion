@@ -34,7 +34,7 @@ PARAMS = {
         {"key": "r_dt_um", "label": "Solid DT sphere radius", "unit": "um",
          "note": "free; outer radius R0 = R_DT + ablator layers"},
         {"key": "layers", "label": "Ablator layers (number, order, material, thickness)",
-         "unit": "um", "note": "Be or Al (MULTI tables); no CH, no HDC; Be/Al not mixable"},
+         "unit": "um", "note": "Be, Al or C (MULTI tables); no CH, no HDC; Be not mixable with Al/C"},
         {"key": "pulse", "label": "Laser power history P(t)", "unit": "TW",
          "note": "any shape in 0-15 ns, starts/ends at 0, spacing >= 0.1 ns, <= 330 TW, "
                  "energy = budget"},
@@ -54,7 +54,7 @@ PARAMS = {
                              "fwhm=1.78 R0, rmax=3.55 R0"],
         ["Boundaries", "ileft=1 (centre symmetric), iright=0 (free, no radiation bath)"],
     ],
-    "materials": ["Be", "Al"],
+    "materials": ["Be", "Al", "C"],
     "budget_mj": core.BUDGET_MJ,
     "pmax_tw": core.PMAX_TW,
 }
@@ -63,6 +63,18 @@ PARAMS = {
 # ---------------------------------------------------------------------------
 # Form -> Design
 # ---------------------------------------------------------------------------
+
+def _multi_cmd(rdir):
+    """Windows: the bundled multi.exe needs libgfortran DLLs that are not installed, so run the Linux build in WSL."""
+    import os
+    if os.name != "nt":
+        return [str(core.BINARY)]
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root))
+    from nextexp.fusion import runner as NR  # noqa: E402
+    NR._setup()
+    return ["wsl", "-d", NR.DISTRO, "--", "bash", "-c", f"cd {NR._wslpath(rdir)} && {NR.BASE}/multi"]
+
 def _f(d, k, default):
     v = d.get(k, default)
     return default if v in (None, "") else float(v)
@@ -306,7 +318,7 @@ def _job(rid, d, zmode, zkw, ai_validation):
             (rdir / "fort.12").write_text(text)
             t0 = time.time()
             with open(rdir / "stdout.txt", "w") as so:
-                subprocess.run([str(core.BINARY)], cwd=rdir, stdout=so,
+                subprocess.run(_multi_cmd(rdir), cwd=rdir, stdout=so,
                                stderr=subprocess.STDOUT, timeout=3600)
             runtime = time.time() - t0
         meta["status"] = "parsing output"

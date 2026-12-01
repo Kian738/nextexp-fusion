@@ -53,13 +53,18 @@ td.n{color:var(--dim);font-size:2cqw}
 .dots i.w{background:#FE9F6D}
 .s.on .dots i.f{animation:lit .5s ease both}
 @keyframes lit{from{background:#262626}to{background:#7a4b33}}
+.bars.u .bar{grid-template-columns:22cqw 1fr 12cqw}.bars.u b{font-size:2.6cqw}
+.choc{display:flex;gap:1.2cqw;margin-top:3cqw}.choc i{width:13cqw;height:6cqw;border-radius:.5cqw;background:repeating-linear-gradient(90deg,#6b4129 0 3cqw,#4e2e1c 3cqw 3.25cqw)}.choc i.h{width:6.5cqw}
+.s.on .choc i{animation:pop .6s cubic-bezier(.2,.8,.2,1) both}.s.on .choc i:nth-child(2){animation-delay:.25s}.s.on .choc i:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{opacity:0;transform:translateY(2cqw) scale(.9)}}
+@media (prefers-reduced-motion:reduce){.s.on .choc i{animation:none}}
 .salt{width:1.7cqw;aspect-ratio:1;border-radius:50%;background:var(--ink);display:inline-block;vertical-align:middle;margin-left:2cqw}
 </style></head><body>
 <div class="stage">
 
-<section class="s end"><p class="xl">This is one<br>megajoule.</p><p class="sub">A chocolate bar, 245 kcal. Eat it and you can walk for an hour.</p></section>
+<section class="s end"><p class="xl">One megajoule.</p><div class="choc"><i></i><i></i><i class="h"></i></div><p class="sub">Two and a half chocolate bars. 100&nbsp;kcal each, 420&nbsp;kJ.</p></section>
 
-<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="xl" id="tw" style="margin-top:2cqw;color:var(--acc,#FE9F6D)">330 TW</p><p class="sub">A hundred times humanity's average electricity output, for the blink of a pulse.</p></section>
+<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><div class="bars u"><div class="bar"><span>World<small> · average power use</small></span><i style="--w:1%;background:#777"></i><b>3.4&nbsp;TW</b></div><div class="bar"><span>Our laser<small> · 15 ns</small></span><i style="--w:100%;background:#FE9F6D"></i><b>330&nbsp;TW</b></div></div><p class="sub">A hundred times humanity's average electricity output, for the blink of a pulse.</p></section>
 
 <section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.5 mm across, in a shell of under 100 µm.</p></section>
 
@@ -69,7 +74,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. One of our top designs, played back a few hundred million times slower.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
 
-<section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
+<section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><div class="bars u"><div class="bar"><span>Water</span><i style="--w:1.1%;background:#777"></i><b>1&nbsp;g/cc</b></div><div class="bar"><span>Lead</span><i style="--w:12.5%;background:#aaa"></i><b>11&nbsp;g/cc</b></div><div class="bar"><span>Our fuel<small> · peak</small></span><i style="--w:100%;background:var(--uv)"></i><b>≈90&nbsp;g/cc</b></div></div><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
 <section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries <small>search</small></span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final <small>full fidelity</small></span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.5% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
 
@@ -85,7 +90,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="xl">Ask it something.</p></section>
 
-<section class="s end"><p class="l">One chocolate bar.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp.</p></section>
+<section class="s end"><p class="l">Two and a half chocolate bars.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp.</p></section>
 
 <div class="pg" id="pg"></div></div>
 <script src="data.js"></script><script src="implosion.js" onerror="window.IMP=null"></script>

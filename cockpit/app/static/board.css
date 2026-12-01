@@ -449,3 +449,6 @@ table.eff td.best {
   gap: 6px;
 }
 .stack-arrow { color: #888; font-size: 16px; line-height: 1; }
+
+.lay{display:inline-flex;align-items:center;gap:5px;margin-right:6px}.lay small{font-size:12px;color:var(--muted,#888);font-variant-numeric:tabular-nums}
+.eyebrow,th{text-transform:none}

@@ -117,7 +117,7 @@
   async function loadLeaderboard() {
     const seq = ++lbSeq;
     const body = $('#lb-body');
-    $('#lb-meta').textContent = state.host ? `${state.host.toUpperCase()} only` : 'all machines';
+    $('#lb-meta').textContent = state.host ? `${state.host.toUpperCase()} only` : 'all machines · search fidelity (hero: full-fidelity re-runs)';
     rowMsg(body, 6, 'Loading runs…', 'busy');
     const q = state.host ? `&host=${encodeURIComponent(state.host)}` : '';
     let data;
@@ -149,7 +149,7 @@
 
   function leaderRow(row, rank, wl) {
     const layers = (row.layers || []).map((l) =>
-      tile(l.material, 24, `${l.material} · ${fmt0(l.thickness_um)} µm`));
+      h('span', { class: 'lay' }, tile(l.material, 24, `${l.material} · ${fmt0(l.thickness_um)} µm`), h('small', null, `${fmt0(l.thickness_um)} µm`)));
     const tr = h('tr', { class: 'run', tabindex: '0', 'data-id': row.id, title: 'Show implosion' },
       h('td', { class: 'num rank' }, rank),
       h('td', null, chip(wl)),

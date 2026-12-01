@@ -37,12 +37,12 @@ SCORING_DT_CELLS = 400
 SCORING_ABL_DX_UM = 0.15
 
 # Material densities (g/cc) at cryogenic / solid conditions
-RHO = {"DT": 0.225, "Be": 1.85, "Al": 2.70}
+RHO = {"DT": 0.225, "Be": 1.85, "Al": 2.70, "C": 2.0}
 
 # Two consistent opacity families (group counts must match within a run):
 #   "be": 30-group tables (DT20keV, Be20keV)   -> DT + Be
 #   "al": 20-group tables (DT, Al)             -> DT + Al
-FAMILY_OF = {"Be": "be", "Al": "al"}
+FAMILY_OF = {"Be": "be", "Al": "al", "C": "al"}
 
 MATERIAL_BLOCKS = {
     ("DT", "be"): """&material
@@ -98,6 +98,22 @@ MATERIAL_BLOCKS = {
    planck_file = '{T}Al',
    ross_id     = 10004000,
    ross_file   = '{T}Al',
+   eps_id      = -1,
+/""",
+    ("C", "al"): """&material
+   name        = 'C',
+   zi          = 6.,
+   ai          = 12.011,
+   eeos_id     = 50001001,
+   eeos_file   = '{T}Carbon',
+   ieos_id     = 50001002,
+   ieos_file   = '{T}Carbon',
+   z_id        = 50002000,
+   z_file      = '{T}Carbon',
+   planck_id   = 50003000,
+   planck_file = '{T}Carbon',
+   ross_id     = 50004000,
+   ross_file   = '{T}Carbon',
    eps_id      = -1,
 /""",
 }
