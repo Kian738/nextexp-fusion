@@ -38,6 +38,7 @@ POOL = ThreadPoolExecutor(2)
 now = lambda: datetime.now(timezone.utc).isoformat()  # noqa: E731
 uid = lambda p: f"{p}_{uuid.uuid4().hex[:8]}"  # noqa: E731
 _MULTI = {}
+PLANS = {}           # plan id -> agent plan (plan/approve mode)
 
 
 def emit(kind, payload):
@@ -254,6 +255,17 @@ def _env_key():
     return None
 
 
+def _plan_thread(text, wl, ctx, pid):
+    plan = A.plan_agent(text, wl, ctx, pid)
+    PLANS[pid] = plan
+    emit("plan", plan)
+
+
+def _approve_thread(plan, ctx):
+    A.approve(plan, ctx)
+    emit("plan", plan)
+
+
 def current_best(wl):
     done = [r for r in RUNS.values() if r["status"] == "done" and r["design"].get("wavelength_nm") == wl and r.get("rhoR_gcm2")]
     return max(done, key=lambda r: r["rhoR_gcm2"]) if done else None
@@ -440,6 +452,9 @@ class H(BaseHTTPRequestHandler):
                 pr = run_profiles(r["id"]) if r["status"] == "done" else None
                 return self._send(200, pr) if pr else self._send(404, {"error": "profiles not ready"})
             return self._send(200, _public(r))
+        if p.startswith("/api/agent/plan/"):
+            pl = PLANS.get(p.split("/")[4])
+            return self._send(200, pl) if pl else self._send(404, {"error": "plan not found"})
         if p == "/api/campaigns":
             return self._send(200, list(CAMPAIGNS.values()))
         if p.startswith("/api/campaigns/"):
@@ -476,8 +491,23 @@ class H(BaseHTTPRequestHandler):
                 return self._send(422, {"error": "need text and a valid wavelength_nm"})
             ctx = dict(validate=validate, start_run=start_run, runs=RUNS, log=log, key=_env_key(),
                        best=lambda w: (current_best(w) or {}).get("design"))
+            if b.get("mode") == "plan":
+                pid = uid("p")
+                threading.Thread(target=_plan_thread, args=(b["text"], wl, ctx, pid), daemon=True).start()
+                return self._send(202, {"status": "started", "plan_id": pid, "plan": f"/api/agent/plan/{pid}"})
             threading.Thread(target=A.run_agent, args=(b["text"], wl, ctx), daemon=True).start()
             return self._send(202, {"status": "started", "events": "/api/events (type=log)"})
+        if p == "/api/agent/approve":
+            plan = PLANS.get(b.get("plan_id"))
+            if not plan:
+                return self._send(404, {"error": "plan not found"})
+            with LOCK:
+                if plan["status"] != "planned":
+                    return self._send(409, {"error": f"plan is {plan['status']}"})
+                plan["status"] = "running"
+            ctx = dict(validate=validate, start_run=start_run, runs=RUNS, log=log, key=_env_key())
+            threading.Thread(target=_approve_thread, args=(plan, ctx), daemon=True).start()
+            return self._send(202, {"status": "running", "plan_id": plan["plan_id"]})
         if p == "/api/chat":
             q = str(b.get("question") or "").strip()
             if not q:

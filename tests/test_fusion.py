@@ -110,6 +110,32 @@ def test_chat_context_and_history_cap():
     assert len(m[-1]["content"]) == 2000
 
 
+def test_agent_plan_then_approve():
+    from nextexp import agent
+    best = design()
+    call = {"id": "c1", "function": {"name": "run_variations",
+                                     "arguments": '{"variations": [{"dt_radius_factor": 1.05}, {"foot_power_factor": 1.2}]}'}}
+    replies = iter([{"content": None, "tool_calls": [call]}, {"content": "Bigger DT may help."}, {"content": "+3% vs best."}])
+    started = []
+
+    def start_run(d):
+        started.append(d)
+        return {"id": f"r{len(started)}", "status": "done", "design": d, "rhoR_gcm2": 1.0}, {"ok": True}
+
+    ctx = dict(validate=rules.validate, start_run=start_run, runs={}, log=lambda lv, m: None, key="k", best=lambda w: best)
+    orig = agent._chat
+    agent._chat = lambda key, messages, tools=None, timeout=90: next(replies)
+    try:
+        plan = agent.plan_agent("try it", 351, ctx, "p1")
+        assert started == [] and plan["n_runs"] == 2 and plan["hypothesis"] == "Bigger DT may help."
+        assert [i["kind"] for i in plan["items"]] == ["variation"] * 2 and all(i["valid"] for i in plan["items"])
+        assert plan["est_seconds"] == 2 * agent.SEC_PER_RUN / agent.N_PARALLEL
+        assert agent.approve(plan, ctx) == "+3% vs best."
+    finally:
+        agent._chat = orig
+    assert started == [i["design"] for i in plan["items"]] and plan["verdict"] == "+3% vs best."
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

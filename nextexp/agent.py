@@ -127,6 +127,20 @@ def _launch(ds, ctx):
                                                           "error": r.get("error")} for r in started]
 
 
+def _queue(items, ctx):
+    """Plan mode: validate and collect instead of launching. items = [(kind, args, design-or-error)]."""
+    out = []
+    for kind, args, d in items:
+        v = ctx["validate"](d) if isinstance(d, dict) else {"ok": False, "errors": [{"msg": d}]}
+        it = {"kind": kind, "args": args, "valid": bool(v["ok"]),
+              "reason": "; ".join(e["msg"] for e in v.get("errors", [])) or None}
+        if isinstance(d, dict):
+            it["design"] = d
+        ctx["plan"].append(it)
+        out.append({"valid": it["valid"], "reason": it["reason"]})
+    return {"status": f"queued for approval: {len(ctx['plan'])} designs", "items": out}
+
+
 def _tool(name, args, wl, ctx):
     if name == "get_leaderboard":
         done = [r for r in ctx["runs"].values() if r["status"] == "done" and r["design"].get("wavelength_nm") == wl]
@@ -146,6 +160,8 @@ def _tool(name, args, wl, ctx):
             d = variation(best, v, wl)
             d.update(source="agent", rationale=str(v.get("rationale", ""))[:300])
             ds.append(d)
+        if ctx.get("plan") is not None:
+            return _queue([("variation", v, d) for v, d in zip(args.get("variations", []), ds)], ctx)
         return _launch(ds, ctx)
     if name == "run_designs":
         ds = []
@@ -156,6 +172,8 @@ def _tool(name, args, wl, ctx):
                 ds.append(d)
             except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
                 ds.append(f"unparseable design: {e}")
+        if ctx.get("plan") is not None:
+            return _queue([("design", r, d) for r, d in zip(args.get("designs", []), ds)], ctx)
         return _launch(ds, ctx)
     return {"error": f"unknown tool {name}"}
 
@@ -192,6 +210,38 @@ def run_agent(text, wl, ctx):
             msgs.append({"role": "tool", "tool_call_id": c["id"], "content": json.dumps(out)[:12000]})
     say("warn", "agent: step limit reached")
     return None
+
+
+# ---------------------------------------------------------------- plan / approve
+SEC_PER_RUN, N_PARALLEL = 6, 2
+
+
+def plan_agent(text, wl, ctx, plan_id):
+    """Ask -> Plan: run the tool loop in plan mode (nothing launches); returns the plan object."""
+    ctx = dict(ctx, plan=[])
+    hyp = run_agent(text, wl, ctx)
+    n = sum(it["valid"] for it in ctx["plan"])
+    return {"plan_id": plan_id, "text": text, "wavelength_nm": wl, "items": ctx["plan"], "n_runs": n,
+            "est_seconds": n * SEC_PER_RUN / N_PARALLEL, "hypothesis": hyp, "status": "planned", "verdict": None}
+
+
+def approve(plan, ctx):
+    """Approve -> Run -> Explain: launch exactly the stored valid items, then one LLM verdict vs. the best."""
+    wl = plan["wavelength_nm"]
+    prior = _tool("get_leaderboard", {"k": 1}, wl, ctx)
+    res = _launch([it["design"] for it in plan["items"] if it["valid"]], ctx)
+    plan["results"] = res
+    base = prior[0]["rhoR_gcm2"] if prior else None
+    try:
+        verdict = _chat(ctx["key"], [
+            {"role": "system", "content": "You are a fusion-design analyst. Reply in 2-3 sentences."},
+            {"role": "user", "content": f"Hypothesis: {plan['text']}\nCurrent best rhoR before these runs: {base}.\n"
+             f"New results: {json.dumps(res)[:6000]}\nCompare with the best as rhoR deltas in %."}])["content"]
+    except Exception as e:  # noqa: BLE001
+        verdict = f"verdict unavailable ({type(e).__name__})"
+    plan["verdict"], plan["status"] = verdict, "done"
+    ctx["log"]("info", f"agent verdict: {verdict}")
+    return verdict
 
 
 # ---------------------------------------------------------------- triage
