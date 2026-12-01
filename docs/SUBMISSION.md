@@ -35,6 +35,6 @@ Decks are in `submission/<wl>_fort.12`, with the full design and checks in `subm
 
 ## How we got here
 1. Portfolio CMA-ES over recipes (Be, Al, C, Al+C, C+Al, three-layer stacks), with the pulse as foot + power-law ramp (5 parameters) plus an optional picket (3 parameters).
-2. Refine, then **polish at scoring fidelity**. Quick-run scores overstate ρR by up to about 10%, so the final ranking is done at scoring fidelity only.
+2. Refine, then **polish at scoring fidelity**. Quick-run scores can overstate ρR by a few percent, so the final ranking is done at scoring fidelity only.
 3. Physics checks run on every candidate: convergence ratio, late stagnation, absorption bounds, single-dump ρR spikes. The LLM triages and explains; it never scores.
 4. About 5.1k MULTI runs in total, on the PC (WSL, 5 workers) and the VPS (ARM, 2 workers). Logs are in `runs/campaigns/`.

@@ -59,21 +59,21 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="xl">This is one<br>megajoule.</p><p class="sub">A chocolate bar, 245 kcal. Eat it and you can walk for an hour.</p></section>
 
-<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="xl" id="tw" style="margin-top:2cqw;color:var(--acc,#FE9F6D)">330 TW</p><p class="sub">A hundred times every power plant on Earth, for the blink of a pulse.</p></section>
+<section class="s end"><p class="l">Now burn it in 15&nbsp;nanoseconds.</p><p class="xl" id="tw" style="margin-top:2cqw;color:var(--acc,#FE9F6D)">330 TW</p><p class="sub">A hundred times humanity's average electricity output, for the blink of a pulse.</p></section>
 
-<section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.7 mm across, coated in a few dozen microns of ablator.</p></section>
+<section class="s end"><p class="l">Aimed at a frozen ball of fuel the size of a grain of salt. <span class="salt"></span></p><p class="sub">Deuterium–tritium ice, 1.5 mm across, in a shell of under 100 µm.</p></section>
 
 <section class="s end"><p class="l">Squeeze too hard, and it heats up and pushes back.</p><p class="sub">Too gentle, and the 15 ns run out first. The pulse shape, the radius and every layer have to be right at the same time.</p></section>
 
 <section class="s two" data-k="search"><div><p class="l" id="nr">5,000 tries.</p><p class="sub">We didn't guess. An optimiser proposed designs and MULTI-IFE simulated each one, around the clock, on a gaming PC and a €4 cloud server.</p></div><div class="vis"><canvas id="cv-search"></canvas></div></section>
 
-<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. A real simulation, played back at about 1/10<sup>9</sup> speed.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
+<section class="s two-r" data-k="streak"><div><p class="xl" id="rr">0.00</p><p class="sub" id="rr-sub">ρR in g/cm² at peak compression. One of our top designs, played back a few hundred million times slower.</p></div><div class="vis"><canvas id="cv-streak"></canvas></div></section>
 
-<section class="s end"><p class="l" id="dense">Six times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
+<section class="s end"><p class="l" id="dense">Eight times denser than lead.</p><p class="sub" id="dense-sub">The fuel ends up in a ball about 0.2&nbsp;mm across. At ρR&nbsp;≈&nbsp;0.3 the fuel starts trapping the heat from its own fusion reactions. We reach three times that.</p></section>
 
-<section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries</span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final</span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.1% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
+<section class="s mid"><p class="l">+45% in one night.</p><div class="bars"><div class="bar"><span>first tries <small>search</small></span><i style="--w:65%;background:#3a3a3a"></i><b>0.65</b></div><div class="bar"><span>final <small>full fidelity</small></span><i style="--w:94%;background:var(--uv)"></i><b>0.94</b></div></div><ul class="checks"><li>Energy within 0.5% of budget</li><li>Peak ≤ 330&nbsp;TW</li><li>Pulse inside 0–15&nbsp;ns</li><li>No CH or HDC</li><li>±1% radius, ±0.3% ρR</li></ul></section>
 
-<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside, as a heat shield, and carbon outside, as the ablator. Then it found a pulse that ramps like t<sup>−2</sup>, the ramp Kidder derived by hand in 1976.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
+<section class="s two" data-k="design" style="padding-block:5cqw"><div><p class="l">Nobody told it what to build.</p><p class="sub">It put 22&nbsp;µm of aluminium inside as a heat shield, carbon outside as the ablator. Then it shaped the pulse into Kidder's 1970s isentropic ramp.</p><div class="stack" id="stack"></div></div><div class="vis"><canvas id="cv-pulse"></canvas></div></section>
 
 <section class="s mid" style="padding-block:5cqw"><p class="l">Shorter light squeezes harder.</p><div class="bars" id="res"></div><p class="sub">Twice the energy in infrared still loses. With power capped, extra energy only stretches the pulse.</p></section>
 
@@ -85,7 +85,7 @@ td.n{color:var(--dim);font-size:2cqw}
 
 <section class="s end"><p class="xl">Ask it something.</p></section>
 
-<section class="s end"><p class="l">One chocolate bar.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp. Every run, deck and log: github.com/Kian738/nextexp-fusion</p></section>
+<section class="s end"><p class="l">One chocolate bar.<br>One grain of salt.<br><span id="close">0.94</span> g/cm².</p><p class="sub">NextExp.</p></section>
 
 <div class="pg" id="pg"></div></div>
 <script src="data.js"></script><script src="implosion.js" onerror="window.IMP=null"></script>

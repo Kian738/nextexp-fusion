@@ -32,7 +32,7 @@ Two fidelities exist. Search runs use quick settings. Final decisions use scorin
 | Output interval | 0.4 ns | 0.05 ns |
 | Used for | CMA-ES campaigns, efficiency study | Top-k re-scoring, submission decks |
 
-Quick runs overstate ρR by up to about 10%. Rank candidates at scoring fidelity only.
+Quick runs can overstate ρR by a few percent. Rank candidates at scoring fidelity only.
 
 ## Agent workflow
 

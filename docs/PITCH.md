@@ -1,8 +1,8 @@
 # Pitch script (5 min, deck: `pitch/index.html`)
 
 **Props:**
-- a chocolate bar (100 g, about 1 MJ);
-- one coarse grain of salt (about 1.7 mm, the size of the target).
+- a small chocolate bar (about 45 g, 245 kcal, about 1 MJ);
+- one coarse grain of salt (about 1.5 mm, the size of the fuel ball).
 
 Keep both in your pockets until their slide.
 
@@ -16,7 +16,7 @@ Keep both in your pockets until their slide.
 
 **2. "Now burn it in 15 nanoseconds. 330 TW."**
 - "Light travels four and a half metres in that time." Point across the stage.
-- "At a hundred times every power plant on Earth."
+- "A hundred times humanity's average electricity output."
 
 **3. "A grain of salt."**
 - Hold up the grain of salt between two fingers. Pause.
@@ -36,8 +36,8 @@ Keep both in your pockets until their slide.
 - "This is our best design, imploding. Time runs left to right, radius bottom to top."
 - "Watch it collapse… there." It flashes, and the counter stops at about 0.94.
 
-**7. "Six times denser than lead."**
-- "Two millimetres of ice, squeezed into a ball a fifth of a millimetre across."
+**7. "Eight times denser than lead."**
+- "A millimetre and a half of ice, squeezed into a ball a fifth of a millimetre across."
 - "At 0.3, fusion starts heating itself. We reach three times that."
 
 **8. "+45% in one night."** Bars grow.
@@ -46,7 +46,7 @@ Keep both in your pockets until their slide.
 
 **9. "Nobody told it what to build."**
 - "It put 22 µm of aluminium inside as a heat shield, and carbon outside as the ablator."
-- "Then it found the pulse ramp Kidder derived by hand in 1976. It rediscovered fifty-year-old physics on its own."
+- "Then it tuned the pulse into the steepening ramp of Kidder's isentropic compression from the 1970s. Fifty-year-old physics, found by search."
 
 **10. "Shorter light squeezes harder."**
 - Read the three numbers: 351, 527 and 1053 nm.
@@ -74,7 +74,7 @@ Keep both in your pockets until their slide.
 ---
 
 **Backup answers:**
-- **Fidelity:** the final numbers are re-run at scoring fidelity (400 DT cells, 100 ns). Quick runs overstate ρR by up to 10%.
+- **Fidelity:** the final numbers are re-run at scoring fidelity (400 DT cells, 100 ns). Quick runs can overstate ρR by a few percent.
 - **Rules:** energy is calibrated to within 0.5% of the budget, P ≤ 330 TW, the pulse stays inside 0–15 ns, and there is no CH or HDC. The C layer is 2.0 g/cc graphite.
 - **Robustness:** ρR stays within 0.939–0.943 (±0.3%) when the DT radius is perturbed by ±1%.
 - **Negative results:**
