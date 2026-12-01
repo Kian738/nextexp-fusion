@@ -27,7 +27,7 @@
 
 
 ## Done
-- [x] Tungsten: Tungsten2015 (MULTI-3D 2026.2 mat_W-1.0, 30 groups) integrated; W combines with Be only
+- [x] Tungsten: Tungsten2015 (MULTI-3D 2026.2 mat_W-1.0, 30 groups) integrated; W combines with Be only. Tested on best Be (0.848 @351): W inner 0.05–0.5 µm → 0.80–0.81, W outer → 0.39–0.53. W hurts (mass + radiation), dropped
 - [x] Picket pulse family (+1–7% at 527 and 1053 nm)
 - [x] Physics plausibility flags; AI chat, plan/approve agent (backend)
 - [x] VPS ARM worker (native MULTI, bit-identical)
