@@ -9,7 +9,7 @@ You are wiring the `cockpit/` web app to the real optimiser backend. **Hard dead
 ## Backend (already exists; don't reimplement it)
 Start it from the repo root with:
 ```
-python -c "from nextexp import api; api.main(8001)"
+python -m nextexp.api 8001
 ```
 It serves on `http://localhost:8001` with CORS enabled and ingests all runs from `runs/campaigns/*.jsonl` (about 3.8k MULTI runs). Request and response types are in `contracts/types.ts`.
 

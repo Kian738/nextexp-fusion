@@ -1,11 +1,13 @@
 # Cockpit ↔ optimiser integration (for the frontend)
 
+> **Read `docs/FRIEND_PROMPT.md` first.** It is the full task: endpoints, views in priority order, deadline 15:15, and the PR branch `fe/cockpit-wiring`. This file is the short overview.
+
 The cockpit (`cockpit/`) runs and works, but its leaderboard only shows runs it started itself, so it starts out empty. The real results live in the optimiser stack:
 
 | Data | Where | Notes |
 |---|---|---|
 | All ~2.6k sims (design, ρR, status, campaign, tag) | `runs/campaigns/*.jsonl` (one JSON object per line) | This is the database. Fields: `wl, recipe, tag, gen, x, rhoR, design` |
-| Same, over HTTP plus r–t profiles | `python -m nextexp.api` → `http://localhost:8001` | `GET /api/runs`, `/api/runs/<id>`, `/api/campaigns`, SSE `/api/events`; types in `contracts/types.ts` |
+| Same, over HTTP plus r–t profiles | `python -m nextexp.api 8001` → `http://localhost:8001` | `GET /api/runs`, `/api/runs/<id>`, `/api/campaigns`, SSE `/api/events`; types in `contracts/types.ts` |
 | Final submission per wavelength | `submission/<wl>.json` + `submission/<wl>_fort.12` | ρR at scoring fidelity, energy and peak checks, ±1% robustness |
 | Wavelength/energy efficiency study | `runs/efficiency.jsonl` | ρR for 351/527/1053 × 1.0/1.5/2.0 MJ |
 | Agent (plan → approve → run), chat, triage | `POST /api/agent`, `/api/agent/approve`, `POST /api/chat`, `GET /api/triage` | LLM never scores; MULTI does |
