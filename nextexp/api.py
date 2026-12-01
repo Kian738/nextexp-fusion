@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from nextexp import agent as A
 from nextexp.fusion import campaign as C
 from nextexp.fusion import param, rules, runner
 
@@ -444,6 +445,10 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("/api/campaigns/"):
             c = CAMPAIGNS.get(p.split("/")[3])
             return self._send(200, c) if c else self._send(404, {"error": "campaign not found"})
+        if p == "/api/triage":
+            with LOCK:
+                rs = list(RUNS.values())
+            return self._send(200, A.triage(rs, _env_key() if qs.get("llm") == "1" else None))
         if p == "/api/events":
             return self._sse()
         self._send(404, {"error": "no route"})
@@ -465,6 +470,14 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/runs":
             run, v = start_run(b)
             return self._send(200 if v["ok"] else 422, _public(run) if v["ok"] else {"error": "invalid design", "detail": v})
+        if p == "/api/agent":
+            wl = b.get("wavelength_nm", 351)
+            if wl not in rules.WAVELENGTHS or not b.get("text"):
+                return self._send(422, {"error": "need text and a valid wavelength_nm"})
+            ctx = dict(validate=validate, start_run=start_run, runs=RUNS, log=log, key=_env_key(),
+                       best=lambda w: (current_best(w) or {}).get("design"))
+            threading.Thread(target=A.run_agent, args=(b["text"], wl, ctx), daemon=True).start()
+            return self._send(202, {"status": "started", "events": "/api/events (type=log)"})
         if p == "/api/hypotheses":
             return self._send(200, hypotheses(b))
         if p == "/api/campaigns":

@@ -1,0 +1,240 @@
+"""LLM design agent + run triage.
+
+- run_agent(): an OpenAI tool-calling loop (chat completions, stdlib urllib). The LLM may only *propose*;
+  every design passes rules/validate() and MULTI decides the score. Each step is reported via ctx["log"].
+- triage(): rule-based flags (suspicious / promising / novel) for human review; the LLM, if available,
+  only adds a one-line physics reason. Scores are never produced or changed by the LLM.
+
+Context is injected by nextexp.api (no circular import):
+  ctx = dict(validate, start_run, runs, log, key)
+"""
+import json
+import time
+import urllib.request
+
+from nextexp.fusion import rules
+
+MODEL = "gpt-4o-mini"
+MAX_STEPS = 8
+SYSTEM = (
+    "You are an ICF target designer driving a 1D rad-hydro code (MULTI-IFE). Goal: maximise the peak volume-averaged "
+    "rho*R of a solid cryogenic DT sphere (DT 0.25 g/cc) inside ablator layers. Rules: layers INNER->OUTER from Be, Al, C "
+    "(Be never together with Al/C; no CH/HDC; W unavailable). Pulse: piecewise linear P_TW(t_ns), 0-15 ns, knots >=0.1 ns apart, "
+    "starts and ends at 0, peak <=330 TW; energy is rescaled to budget (351nm 1.0 MJ, 527nm 1.5 MJ, 1053nm 2.0 MJ). "
+    "Known good: Al (inner, preheat shield) + C (outer ablator), DT radius ~800-900 um, long low foot then a Kidder-like "
+    "ramp P ~ (1-t/tc)^-alpha to 330 TW held to ~15 ns. Workflow: get_leaderboard, then test the user's hypothesis "
+    "with run_variations (controlled edits of the best design; preferred) or run_designs for new designs, then explain the result in 3 sentences with physics reasoning."
+)
+
+_D = {"type": "object", "properties": {
+    "dt_radius_um": {"type": "number"},
+    "layers": {"type": "array", "items": {"type": "object", "properties": {
+        "material": {"type": "string", "enum": ["Be", "Al", "C"]}, "thickness_um": {"type": "number"}},
+        "required": ["material", "thickness_um"]}},
+    "pulse": {"type": "object", "properties": {"t_ns": {"type": "array", "items": {"type": "number"}},
+                                               "P_TW": {"type": "array", "items": {"type": "number"}}},
+              "required": ["t_ns", "P_TW"]},
+    "rationale": {"type": "string"}}, "required": ["dt_radius_um", "layers", "pulse"]}
+
+
+def _fn(name, desc, props, req):
+    return {"type": "function", "function": {"name": name, "description": desc,
+                                             "parameters": {"type": "object", "properties": props, "required": req}}}
+
+
+TOOLS = [
+    _fn("get_leaderboard", "Top runs (design + rhoR) at the current wavelength.", {"k": {"type": "integer"}}, []),
+    _fn("validate_design", "Check a design against the challenge rules (energy is rescaled automatically).", {"design": _D}, ["design"]),
+    _fn("run_variations", "Best way to test a hypothesis: run up to 4 controlled edits of the current best design "
+        "(factors are multiplicative, 1 = unchanged). Energy is re-fitted to budget with the 330 TW cap.",
+        {"variations": {"type": "array", "maxItems": 4, "items": {"type": "object", "properties": {
+            "dt_radius_factor": {"type": "number"}, "thickness_factors": {"type": "array", "items": {"type": "number"}},
+            "foot_power_factor": {"type": "number"}, "time_shift_ns": {"type": "number"},
+            "rationale": {"type": "string"}}}}}, ["variations"]),
+    _fn("run_designs", "Simulate up to 4 designs in MULTI and wait for rhoR.",
+        {"designs": {"type": "array", "items": _D, "maxItems": 4}}, ["designs"]),
+]
+
+
+def _chat(key, messages, tools=None, timeout=90):
+    body = {"model": MODEL, "messages": messages, "temperature": 0.4}
+    if tools:
+        body["tools"] = tools
+    req = urllib.request.Request("https://api.openai.com/v1/chat/completions", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())["choices"][0]["message"]
+
+
+def _norm(raw, wl):
+    """LLM json -> rule-checked design with energy rescaled to budget."""
+    d = {"wavelength_nm": wl, "dt_radius_um": float(raw["dt_radius_um"]),
+         "layers": [{"material": L["material"], "thickness_um": float(L["thickness_um"])} for L in raw["layers"]],
+         "pulse": {"t_ns": [float(x) for x in raw["pulse"]["t_ns"]], "P_TW": [float(x) for x in raw["pulse"]["P_TW"]]}}
+    d["pulse"] = rules.scale_to_budget(d)
+    return d
+
+
+def _brief(r):
+    d = r["design"]
+    return {"id": r["id"], "rhoR_gcm2": r.get("rhoR_gcm2"), "dt_radius_um": round(d["dt_radius_um"], 1),
+            "layers": d["layers"], "pulse": {"t_ns": [round(t, 2) for t in d["pulse"]["t_ns"]],
+                                             "P_TW": [round(p, 1) for p in d["pulse"]["P_TW"]]},
+            "absorbed_frac": r.get("absorbed_frac"), "t_peak_ns": r.get("t_peak_ns")}
+
+
+def _fit(t, P, budget):
+    """Rescale to budget, clipping at the power cap and redistributing (as param.pulse_from)."""
+    cap = rules.P_MAX_TW * 0.9995
+    for _ in range(40):
+        P = [min(cap, p * budget / rules.pulse_energy_MJ(t, P)) for p in P]
+        if abs(rules.pulse_energy_MJ(t, P) - budget) < 0.002 * budget:
+            break
+    return P
+
+
+def variation(best, v, wl):
+    """Apply a controlled edit to a design dict -> new design dict (not yet validated)."""
+    d = {"wavelength_nm": wl, "dt_radius_um": best["dt_radius_um"] * float(v.get("dt_radius_factor", 1)),
+         "layers": [dict(L) for L in best["layers"]]}
+    for L, f in zip(d["layers"], v.get("thickness_factors") or []):
+        L["thickness_um"] *= float(f)
+    t, P = list(best["pulse"]["t_ns"]), list(best["pulse"]["P_TW"])
+    pmax, ff, sh = max(P), float(v.get("foot_power_factor", 1)), float(v.get("time_shift_ns", 0))
+    P = [p * ff if 0 < i < len(P) - 1 and p < 0.2 * pmax else p for i, p in enumerate(P)]
+    if sh:  # shift everything after the foot start; keep order, spacing and the 15 ns window
+        t = t[:2] + [min(14.9, max(t[1] + 0.1, x + sh)) for x in t[2:]]
+        keep = [0, 1] + [i for i in range(2, len(t)) if t[i] - t[i - 1] >= 0.1 - 1e-9]
+        t, P = [t[i] for i in keep], [P[i] for i in keep]
+        if P[-1] != 0:
+            t, P = t + [min(15.0, t[-1] + 0.1)], P + [0.0]
+    d["pulse"] = {"t_ns": t, "P_TW": _fit(t, P, rules.WAVELENGTHS[wl])}
+    return d
+
+
+def _launch(ds, ctx):
+    started = []
+    for d in ds:
+        if isinstance(d, str):
+            started.append({"error": d})
+            continue
+        run, v = ctx["start_run"](d)
+        started.append(run if v["ok"] else {"error": run.get("error")})
+    t0 = time.time()
+    while time.time() - t0 < 600 and any(r.get("status") in ("queued", "running") for r in started):
+        time.sleep(2)
+    return [_brief(r) if r.get("status") == "done" else {"id": r.get("id"), "status": r.get("status", "invalid"),
+                                                          "error": r.get("error")} for r in started]
+
+
+def _tool(name, args, wl, ctx):
+    if name == "get_leaderboard":
+        done = [r for r in ctx["runs"].values() if r["status"] == "done" and r["design"].get("wavelength_nm") == wl]
+        done.sort(key=lambda r: -(r.get("rhoR_gcm2") or 0))
+        return [_brief(r) for r in done[: int(args.get("k", 3))]]
+    if name == "validate_design":
+        try:
+            return ctx["validate"](_norm(args["design"], wl))
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            return {"ok": False, "errors": [{"field": "design", "rule": "parse", "msg": str(e)}]}
+    if name == "run_variations":
+        best = ctx.get("best", lambda w: None)(wl)
+        if not best:
+            return {"error": "no best design yet; use run_designs"}
+        ds = []
+        for v in args.get("variations", [])[:4]:
+            d = variation(best, v, wl)
+            d.update(source="agent", rationale=str(v.get("rationale", ""))[:300])
+            ds.append(d)
+        return _launch(ds, ctx)
+    if name == "run_designs":
+        ds = []
+        for raw in args.get("designs", [])[:4]:
+            try:
+                d = _norm(raw, wl)
+                d.update(source="agent", rationale=str(raw.get("rationale", ""))[:300])
+                ds.append(d)
+            except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+                ds.append(f"unparseable design: {e}")
+        return _launch(ds, ctx)
+    return {"error": f"unknown tool {name}"}
+
+
+def run_agent(text, wl, ctx):
+    """Tool loop; returns the final explanation text. Every step goes to ctx['log'] (SSE)."""
+    key, say = ctx.get("key"), ctx["log"]
+    if not key:
+        say("warn", "agent: no OPENAI_API_KEY configured")
+        return None
+    msgs = [{"role": "system", "content": SYSTEM},
+            {"role": "user", "content": f"Wavelength {wl} nm (budget {rules.WAVELENGTHS[wl]} MJ). Hypothesis: {text}"}]
+    for step in range(MAX_STEPS):
+        try:
+            m = _chat(key, msgs, TOOLS)
+        except Exception as e:  # noqa: BLE001
+            say("error", f"agent: LLM call failed ({type(e).__name__})")
+            return None
+        msgs.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls")})
+        calls = m.get("tool_calls") or []
+        if not calls:
+            say("info", f"agent: {m.get('content', '')}")
+            return m.get("content")
+        for c in calls:
+            name = c["function"]["name"]
+            try:
+                args = json.loads(c["function"]["arguments"] or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            say("info", f"agent step {step + 1}: {name}")
+            out = _tool(name, args, wl, ctx)
+            if name == "run_designs":
+                say("info", "agent: results " + ", ".join(f"{o.get('rhoR_gcm2')}" for o in out))
+            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": json.dumps(out)[:12000]})
+    say("warn", "agent: step limit reached")
+    return None
+
+
+# ---------------------------------------------------------------- triage
+def triage(runs, key=None, top=0.2):
+    """Flag runs for human review. Rules decide the flags; the LLM only phrases a reason."""
+    done = [r for r in runs if r.get("status") == "done" and r.get("rhoR_gcm2")]
+    flags = []
+    by_wl = {}
+    for r in done:
+        by_wl.setdefault(r["design"]["wavelength_nm"], []).append(r)
+    for wl, rs in by_wl.items():
+        rs.sort(key=lambda r: -r["rhoR_gcm2"])
+        budget, cut = rules.WAVELENGTHS[wl], rs[max(0, int(len(rs) * top) - 1)]["rhoR_gcm2"]
+        common = {}
+        for r in rs[: max(1, int(len(rs) * top))]:
+            sig = "+".join(L["material"] for L in r["design"]["layers"])
+            common[sig] = common.get(sig, 0) + 1
+        for i, r in enumerate(rs):
+            why = []
+            e = r.get("laser_MJ_reported")
+            if e and abs(e / budget - 1) > rules.ENERGY_TOL:
+                why.append(("suspicious", f"reported energy {e:.3f} MJ vs budget {budget}"))
+            a = r.get("absorbed_frac")
+            if a is not None and not 0 < a <= 1:
+                why.append(("suspicious", f"absorbed fraction {a}"))
+            if r.get("t_peak_ns") and r["t_peak_ns"] > 60:
+                why.append(("suspicious", f"late rhoR peak at {r['t_peak_ns']} ns"))
+            if i < 3:
+                why.append(("promising", f"top-{i + 1} at {wl} nm: re-score at scoring zoning"))
+            sig = "+".join(L["material"] for L in r["design"]["layers"])
+            if r["rhoR_gcm2"] >= cut and common.get(sig, 0) <= 1 and len(common) > 1:
+                why.append(("novel", f"uncommon recipe {sig} in the top {int(top * 100)}%"))
+            for kind, reason in why:
+                flags.append({"run_id": r["id"], "wavelength_nm": wl, "kind": kind, "reason": reason,
+                              "rhoR_gcm2": r["rhoR_gcm2"]})
+    if key and flags:
+        try:
+            m = _chat(key, [{"role": "system", "content": "ICF physicist. For each flagged run give ONE short physics comment "
+                             "(<=20 words) on what a human should check. Return JSON list of strings, same order."},
+                            {"role": "user", "content": json.dumps(flags[:20])}], timeout=40)
+            notes = json.loads(m["content"].strip().strip("`").removeprefix("json"))
+            for f, n in zip(flags, notes):
+                f["llm_note"] = str(n)[:200]
+        except Exception:  # noqa: BLE001  - notes are optional garnish
+            pass
+    return flags
