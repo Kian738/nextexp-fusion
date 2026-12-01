@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NextExp: Fusion Cockpit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#07080B;--fg:#F4F5F7;--mut:#8A8F98;--hair:#22252C;--uv:#7B5CFF;--gr:#3BD16F;--ir:#E0457B;--hot:#FFB547;
+ --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--fg);font-family:var(--sans)}
+body{display:grid;place-items:center}
+.stage{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));container-type:size;overflow:hidden}
+.s{position:absolute;inset:0;padding:6cqw 7cqw;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .45s ease}
+.s.on{opacity:1;pointer-events:auto}
+.kick{font:500 1.6cqw var(--mono);color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:6.6cqw;line-height:.98;letter-spacing:-.035em;margin:1.6cqw 0 0;font-weight:700}
+h2{font-size:4cqw;line-height:1.05;letter-spacing:-.03em;margin:1.2cqw 0 0;font-weight:700}
+p.l{font-size:2.1cqw;line-height:1.35;color:var(--mut);margin:1.8cqw 0 0;max-width:62cqw}
+b.hl{color:var(--fg);font-weight:600}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.foot{position:absolute;left:7cqw;bottom:3.2cqw;font:500 1.2cqw var(--mono);color:#4B4F57}
+.pg{position:absolute;right:3cqw;bottom:3.2cqw;font:500 1.2cqw var(--mono);color:#4B4F57}
+/* hero numbers per wavelength */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw;margin-top:4.5cqw}
+.card{border-top:.25cqw solid var(--c);padding-top:1.6cqw}
+.card .w{font:600 1.6cqw var(--mono);color:var(--c)}
+.card .v{font:600 7.2cqw var(--mono);letter-spacing:-.05em;line-height:1;margin-top:.8cqw}
+.card .u{font:500 1.4cqw var(--mono);color:var(--mut);margin-top:.6cqw}
+.bar{height:.5cqw;background:var(--hair);margin-top:1.4cqw;border-radius:1cqw;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.card .d{font-size:1.45cqw;color:var(--mut);margin-top:1.2cqw;line-height:1.45}
+/* element tiles */
+.tiles{display:flex;gap:1.6cqw;align-items:flex-end;margin-top:3cqw}
+.el{width:11cqw;height:11cqw;border-radius:.9cqw;border:.15cqw solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);
+ position:relative;font-family:var(--mono);box-sizing:border-box}
+.el .z{position:absolute;left:.8cqw;top:.6cqw;font-size:1.3cqw;color:var(--c)}
+.el .sy{position:absolute;inset:0;display:grid;place-items:center;font:700 4.6cqw var(--sans);letter-spacing:-.04em}
+.el .m{position:absolute;left:0;right:0;bottom:.7cqw;text-align:center;font-size:1.1cqw;color:var(--mut)}
+.el .th{position:absolute;left:0;right:0;top:calc(100% + .8cqw);text-align:center;font-size:1.4cqw}
+.el.x{opacity:.35;filter:grayscale(1)}
+.el.x::after{content:"";position:absolute;left:-6%;right:-6%;top:50%;height:.25cqw;background:#E5484D;transform:rotate(-35deg)}
+/* figures */
+.fig{position:absolute;right:5cqw;top:6cqw;width:52cqw;border-radius:.8cqw;background:#fff}
+.fig.full{left:7cqw;right:7cqw;top:15cqw;width:auto;max-height:36cqw;object-fit:contain}
+/* pipeline */
+.flow{display:flex;gap:1cqw;margin-top:4cqw;align-items:stretch}
+.st{flex:1;border:.12cqw solid var(--hair);border-radius:.8cqw;padding:1.4cqw 1.2cqw;opacity:0;transform:translateY(1cqw);transition:all .5s ease}
+.on .st{opacity:1;transform:none}
+.st .n{font:600 1.2cqw var(--mono);color:var(--mut)}
+.st .t{font-size:1.9cqw;font-weight:650;margin-top:.6cqw}
+.st .x{font-size:1.3cqw;color:var(--mut);margin-top:.6cqw;line-height:1.4}
+.st.ai{border-color:var(--uv)} .st.hu{border-color:var(--hot)} .st.mu{border-color:var(--gr)}
+.ar{align-self:center;color:#4B4F57;font-size:2cqw}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+table.t{border-collapse:collapse;margin-top:3cqw;font-family:var(--mono);font-size:2.2cqw}
+table.t td,table.t th{padding:1cqw 2.4cqw;text-align:right;border-bottom:.1cqw solid var(--hair)}
+table.t th{color:var(--mut);font-weight:500;font-size:1.5cqw}
+table.t td.best{color:var(--uv);font-weight:700}
+.big{font:700 13cqw var(--mono);letter-spacing:-.06em;line-height:.9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="stage" id="stage">
+
+<!-- 1 -->
+<section class="s on" data-k="title"><canvas id="implode"></canvas>
+ <div style="position:relative">
+  <div class="kick">NextExp · Marvel Fusion challenge</div>
+  <h1>One megajoule of light.<br>Squeeze it right.</h1>
+  <p class="l">An agent-run design loop for laser-driven DT compression: <b class="hl">thousands of MULTI-IFE runs</b>, physics checks at every step, and a human approving every plan.</p>
+ </div></section>
+
+<!-- 2 -->
+<section class="s" data-k="problem">
+ <div class="kick">The problem</div>
+ <h2>15 nanoseconds. 330 terawatts.<br>Find the target and the pulse.</h2>
+ <p class="l">Maximise the fuel's areal density <b class="hl">ρR</b> at 351, 527 and 1053 nm. The search space has 9–12 dimensions: radius, ablator layers, and every knot of the pulse. Each simulation takes about a minute, and cheap runs overstate ρR by up to 10%.</p>
+ <div class="tiles" id="cands"></div>
+</section>
+
+<!-- 3 -->
+<section class="s" data-k="result">
+ <div class="kick">Result · every number re-scored at the jury's fidelity</div>
+ <div class="trio" id="trio"></div>
+</section>
+
+<!-- 4 -->
+<section class="s" data-k="design">
+ <div class="kick">What the optimiser found</div>
+ <h2>Thin aluminium inside.<br>Carbon outside.</h2>
+ <p class="l" style="max-width:40cqw">The aluminium layer, a few µm thick, shields the fuel from preheat; the carbon is the ablator. The pulse is a long, low foot, then a power-law ramp with α ≈ 2, which is Kidder's self-similar compression rediscovered by CMA-ES.</p>
+ <div class="tiles" id="stack"></div>
+ <img class="fig" src="../docs/figs/rt_winners.png" style="width:44cqw;top:7cqw" alt="r-t implosion diagram">
+</section>
+
+<!-- 5 -->
+<section class="s" data-k="eff">
+ <div class="kick">The efficiency answer</div>
+ <h2>Shorter wavelength wins.<br>More energy doesn't help.</h2>
+ <table class="t" id="efft"><tr><th></th><th>1.0 MJ</th><th>1.5 MJ</th><th>2.0 MJ</th></tr>
+  <tr><th style="color:var(--uv)">351 nm</th><td class="best">0.93</td><td>0.86</td><td>0.79</td></tr>
+  <tr><th style="color:var(--gr)">527 nm</th><td>0.77</td><td>0.75</td><td>0.71</td></tr>
+  <tr><th style="color:var(--ir)">1053 nm</th><td>0.53</td><td>0.54</td><td>0.52</td></tr></table>
+ <p class="l" style="max-width:80cqw">Critical density scales as n<sub>c</sub> ∝ λ⁻², so UV light deposits its energy closer to the ablation front. With the 330 TW cap and the 15 ns window both binding, extra joules can only lengthen the foot, which preheats the fuel. <span style="color:#5d626b">Caveat: MULTI models inverse-bremsstrahlung absorption only (no LPI or hot electrons), and 3ω conversion costs about half the light.</span></p>
+</section>
+
+<!-- 6 -->
+<section class="s" data-k="how">
+ <div class="kick">How: the agent proposes, physics decides, a human approves</div>
+ <div class="flow">
+  <div class="st ai" style="transition-delay:.0s"><div class="n">01 · LLM</div><div class="t">Plan</div><div class="x">"Does a high-Z inner layer help at 351?" becomes recipes, pulse families and a budget</div></div><div class="ar">→</div>
+  <div class="st hu" style="transition-delay:.15s"><div class="n">02 · Human</div><div class="t">Approve</div><div class="x">No compute is spent without a yes</div></div><div class="ar">→</div>
+  <div class="st mu" style="transition-delay:.3s"><div class="n">03 · CMA-ES × MULTI</div><div class="t">Search</div><div class="x">A portfolio of optimisers on the PC and a VPS, using cheap runs first</div></div><div class="ar">→</div>
+  <div class="st" style="transition-delay:.45s"><div class="n">04 · Physics</div><div class="t">Red-team</div><div class="x">Convergence ratio, late stagnation, absorption ≤ 1, single-dump spikes</div></div><div class="ar">→</div>
+  <div class="st ai" style="transition-delay:.6s"><div class="n">05 · LLM</div><div class="t">Triage</div><div class="x">Flags results as suspicious, promising or novel, with a reason. <b class="hl">It never scores.</b></div></div><div class="ar">→</div>
+  <div class="st mu" style="transition-delay:.75s"><div class="n">06 · MULTI</div><div class="t">Polish + finalize</div><div class="x">At scoring fidelity: energy calibrated, ±1% robustness checked</div></div>
+ </div>
+ <p class="l" style="max-width:80cqw">Every final decision is made at the jury's fidelity, because quick runs flatter the designs.</p>
+</section>
+
+<!-- 7 -->
+<section class="s" data-k="scale">
+ <div class="kick">Scale</div>
+ <div class="big mono" id="nruns">0</div>
+ <p class="l">MULTI-IFE runs so far, on a gaming PC (5 WSL workers) and a €4 ARM VPS. Any machine that appends a log joins the pool, and the cockpit merges them, or shows one machine at a time.</p>
+ <img class="fig" src="../docs/figs/cma_vs_random_351.png" style="width:38cqw;top:9cqw" alt="CMA vs random">
+</section>
+
+<!-- 8 -->
+<section class="s" data-k="neg">
+ <div class="kick">What didn't work, and is still worth knowing</div>
+ <h2>Tungsten lowered ρR<br>in every position we tried.</h2>
+ <div class="tiles" id="negs"></div>
+ <p class="l" style="margin-top:6cqw">We added the 2015 tungsten tables to MULTI ourselves. Its mass and radiative preheat lower ρR from 0.85 to 0.39–0.81. Three-layer stacks did not beat Al+C, and beryllium on its own peaks at 0.85.</p>
+</section>
+
+<!-- 9 -->
+<section class="s" data-k="demo">
+ <div class="kick">Live</div>
+ <h1>Ask → Plan → Approve<br>→ Run → Explain.</h1>
+ <p class="l">The cockpit runs live on the same data.</p>
+</section>
+
+<!-- 10 -->
+<section class="s" data-k="end">
+ <div class="kick">NextExp</div>
+ <h1>Thank you.</h1>
+ <p class="l">Decks, logs and every run: <span class="mono">github.com/Kian738/nextexp-fusion</span></p>
+</section>
+
+<div class="foot">NextExp · Fusion Cockpit</div><div class="pg mono" id="pg"></div>
+</div>
+<script src="data.js"></script>
+<script>
+const S=[...document.querySelectorAll('.s')];let i=0;const SUB=window.SUB||{};
+const EL={Be:[4,'9.012','#4FC3F7'],C:[6,'12.011','#9AA0A6'],Al:[13,'26.982','#B0BEC5'],W:[74,'183.84','#FFB547'],DT:['fuel','2.5','#E0457B'],CH:[' ','HDC/CH','#555']};
+const WL={351:'var(--uv)',527:'var(--gr)',1053:'var(--ir)'};
+function tile(sym,th,cross){const e=EL[sym];const d=document.createElement('div');d.className='el'+(cross?' x':'');d.style.setProperty('--c',e[2]);
+ d.innerHTML=`<span class="z">${e[0]}</span><span class="sy">${sym==='DT'?'D·T':sym}</span><span class="m">${e[1]}</span>`+(th?`<span class="th mono">${th}</span>`:'');return d}
+['DT','Be','C','Al','W'].forEach(s=>cands.appendChild(tile(s)));cands.appendChild(tile('CH','banned',true));
+const b=SUB[351]||{layers:[['Al',7.8],['C',66.4]],R:771};
+stack.appendChild(tile('DT',b.R+' µm'));b.layers.forEach(([m,t])=>stack.appendChild(tile(m,t+' µm')));
+negs.appendChild(tile('W','0.39–0.81',true));negs.appendChild(tile('Be','0.85'));negs.appendChild(tile('Al','+ C → best'));
+for(const w of [351,527,1053]){const d=SUB[w]||{};const E={351:'1.0',527:'1.5',1053:'2.0'}[w];
+ const c=document.createElement('div');c.className='card';c.style.setProperty('--c',WL[w]);
+ c.innerHTML=`<div class="w">${w} nm · ${E} MJ</div><div class="v" data-v="${d.rhoR||0}">0.000</div><div class="u">ρR, g/cm²</div><div class="bar"><i data-w="${Math.min(100,(d.rhoR||0)*100)}"></i></div>
+ <div class="d">${(d.layers||[]).map(l=>l[0]+' '+l[1]+' µm').join(' + ')}<br>R<sub>DT</sub> ${d.R||'?'} µm · absorbed ${Math.round((d.abs||0)*100)}%<br>±1% radius → ${(d.rob||[]).join('–')}<br>peak 330 TW · E ${d.E||'?'} MJ ✓</div>`;trio.appendChild(c)}
+function count(el,to,dur,fix){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=(to*e).toFixed(fix);if(k<1)requestAnimationFrame(f)})(t0)}
+function enter(k){const s=S[k];if(s.dataset.k==='result'){s.querySelectorAll('.v').forEach(v=>count(v,+v.dataset.v,1400,3));setTimeout(()=>s.querySelectorAll('.bar i').forEach(x=>x.style.width=x.dataset.w+'%'),50)}
+ if(s.dataset.k==='scale')count(nruns,window.NRUNS||5000,1600,0)}
+function go(k){k=Math.max(0,Math.min(S.length-1,k));if(k===i&&S[k].classList.contains('on'))return;S[i].classList.remove('on');
+ if(S[i].dataset.k==='result')S[i].querySelectorAll('.bar i').forEach(x=>x.style.width=0);i=k;S[i].classList.add('on');pg.textContent=(i+1)+' / '+S.length;enter(i);history.replaceState(null,'','#'+(i+1))}
+addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes(e.key))go(i+1);else if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);else if(e.key==='f')document.documentElement.requestFullscreen?.();else if(e.key==='Home')go(0)});
+addEventListener('click',e=>go(i+(e.clientX>innerWidth/3?1:-1)));
+go((parseInt(location.hash.slice(1))||1)-1);pg.textContent=(i+1)+' / '+S.length;
+// title: imploding shell (stylised): laser rays, ablating shell, fuel compressing, stagnation flash
+const cv=document.getElementById('implode'),cx=cv.getContext('2d');
+function frame(t){const W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio;const x0=W*.76,y0=H*.5,R0=H*.36;
+ const T=(t/1000)%6,ph=Math.min(1,T/4.2),r=R0*(1-.82*Math.pow(ph,2.2));cx.clearRect(0,0,W,H);
+ for(let k=0;k<48;k++){const a=k/48*Math.PI*2;cx.strokeStyle=`rgba(123,92,255,${.10+.25*ph*(T<4.2)})`;cx.lineWidth=devicePixelRatio;cx.beginPath();cx.moveTo(x0+Math.cos(a)*H*.9,y0+Math.sin(a)*H*.9);cx.lineTo(x0+Math.cos(a)*(r+6),y0+Math.sin(a)*(r+6));cx.stroke()}
+ const g=cx.createRadialGradient(x0,y0,0,x0,y0,r);g.addColorStop(0,`rgba(224,69,123,${.15+.7*ph})`);g.addColorStop(.85,'rgba(224,69,123,.25)');g.addColorStop(1,'rgba(176,190,197,.9)');
+ cx.fillStyle=g;cx.beginPath();cx.arc(x0,y0,r,0,7);cx.fill();cx.strokeStyle='rgba(154,160,166,.6)';cx.lineWidth=r*.08;cx.beginPath();cx.arc(x0,y0,r*1.04,0,7);cx.stroke();
+ if(T>4.2&&T<5){const k=(T-4.2)/.8;cx.strokeStyle=`rgba(255,181,71,${1-k})`;cx.lineWidth=3*devicePixelRatio;cx.beginPath();cx.arc(x0,y0,r+k*R0*.9,0,7);cx.stroke()}
+ if(S[0].classList.contains('on')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(frame);else setTimeout(()=>requestAnimationFrame(frame),500)}
+requestAnimationFrame(frame);
+</script></body></html>
