@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Board · MULTI-IFE Cockpit</title>
+  <link rel="stylesheet" href="/static/board.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-left">
+      <a class="brand" href="/">MULTI-IFE <span>Board</span></a>
+      <a class="back" href="/">Cockpit</a>
+    </div>
+    <div class="seg" role="group" aria-label="Machine">
+      <button type="button" data-host="" aria-pressed="true">All</button>
+      <button type="button" data-host="pc" aria-pressed="false">PC</button>
+      <button type="button" data-host="vps" aria-pressed="false">VPS</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <h2 id="hero-title" class="eyebrow">Best submitted ρR</h2>
+      <div class="hero-nums">
+        <div class="hero-num wl-351" data-wl="351">
+          <span class="hero-wl">351 nm</span>
+          <span class="hero-val">…</span>
+          <span class="hero-unit">g/cm²</span>
+        </div>
+        <div class="hero-num wl-527" data-wl="527">
+          <span class="hero-wl">527 nm</span>
+          <span class="hero-val">…</span>
+          <span class="hero-unit">g/cm²</span>
+        </div>
+        <div class="hero-num wl-1053" data-wl="1053">
+          <span class="hero-wl">1053 nm</span>
+          <span class="hero-val">…</span>
+          <span class="hero-unit">g/cm²</span>
+        </div>
+      </div>
+      <p id="hero-note" class="note"></p>
+    </section>
+
+    <section class="card" aria-labelledby="lb-title">
+      <div class="card-head">
+        <h2 id="lb-title">Leaderboard</h2>
+        <span id="lb-meta" class="muted">all machines</span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>λ</th>
+              <th class="num">ρR</th>
+              <th>Layers</th>
+              <th class="num">DT r µm</th>
+              <th>Host</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="imp-title">
+      <div class="card-head">
+        <h2 id="imp-title">Implosion</h2>
+        <span class="muted">click a run above</span>
+      </div>
+      <div id="imp"><p class="state">Select a run in the leaderboard to see its implosion.</p></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card" aria-labelledby="eff-title">
+        <div class="card-head">
+          <h2 id="eff-title">Efficiency</h2>
+          <span class="muted">ρR by wavelength × laser energy</span>
+        </div>
+        <div id="eff"></div>
+        <p class="foot-note">● official run</p>
+      </section>
+
+      <section class="card" aria-labelledby="cmp-title">
+        <div class="card-head">
+          <h2 id="cmp-title">Compute pool</h2>
+        </div>
+        <div id="cmp"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot" id="api-base"></footer>
+
+  <!-- tiles.js (other branch) defines window.elementTile and window.wlChip; both fall back if absent. -->
+  <script src="/static/tiles.js" defer></script>
+  <script src="/static/board.js" defer></script>
+</body>
+</html>
