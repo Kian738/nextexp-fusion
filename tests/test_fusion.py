@@ -1,0 +1,71 @@
+"""Fusion challenge tests. Run: python tests/test_fusion.py  (or pytest)."""
+import copy
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from nextexp.fusion import deck, rules, runner  # noqa: E402
+
+
+def design(wl=351, mats=(("Be", 30.0),), R=1000.0):
+    t = [0, 0.2, 3, 6, 9, 10.5, 11, 12, 13, 14, 15]
+    p = [0, 10, 10, 30, 100, 250, 250, 250, 250, 250, 0]
+    d = {"wavelength_nm": wl, "dt_radius_um": R, "layers": [{"material": m, "thickness_um": x} for m, x in mats],
+         "pulse": {"t_ns": t, "P_TW": p}}
+    d["pulse"] = rules.scale_to_budget(d)
+    return d
+
+
+def test_rules():
+    assert rules.validate(design())["ok"]
+    bad = design(mats=(("CH", 30.0),))
+    assert not rules.validate(bad)["ok"]
+    hi = design()
+    hi["pulse"]["P_TW"][5] = 400.0
+    assert any(e["rule"] == "max_power" for e in rules.validate(hi)["errors"])
+    off = copy.deepcopy(design())
+    off["pulse"]["P_TW"] = [x * 1.1 for x in off["pulse"]["P_TW"]]
+    assert any(e["rule"] == "energy_budget" for e in rules.validate(off)["errors"])
+
+
+def test_deck_fixed_settings():
+    d = design()
+    txt = deck.write_deck(d)
+    for s in ("igeo=3", "flf=0.06", "model=0", "zmin=0.1", "iradia=1", "ileft=1", "iright=0", "betal=0.",
+              "alphar=0.", "itype=4", "nr=100", "bexp=8.0", "texit=100e-9", "wl=3.51000000e-05"):
+        assert s in txt, s
+    R0 = (1000 + 30) * 1e-4
+    assert f"rmax={3.55 * R0:.8e}" in txt and f"fwhm={1.78 * R0:.8e}" in txt
+    assert max(len(line) for line in txt.splitlines()) <= 80
+    sc = deck.layer_plan(d, scoring=True)
+    assert sc[0][2] == 400 and sc[1][2] == 200  # 30um / 0.15um
+    for mats in ((("W", 5.0),), (("Be", 5.0), ("Al", 5.0))):
+        try:
+            deck.write_deck(design(mats=mats))
+        except ValueError:
+            continue
+        raise AssertionError(f"expected ValueError for {mats}")
+
+
+def test_integration():
+    if not runner.available():
+        print("skip: WSL/MULTI binary missing")
+        return
+    for wl, mat in ((351, "Be"), (527, "Al"), (1053, "C")):
+        d = design(wl, ((mat, 30.0),))
+        assert rules.validate(d)["ok"]
+        r = runner.run(d, use_cache=False)
+        assert r["status"] == "done", r
+        assert r["rhoR_gcm2"] > 0
+        p = r["profiles"]
+        assert len(p["t_ns"]) <= 100 and len(p["r_um"][0]) <= 100 and len(p["material_idx"]) == len(p["rho_gcc"][0])
+        print(wl, mat, r["runtime_s"], r["rhoR_gcm2"])
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f()
+            print("ok", k)
