@@ -9,7 +9,7 @@
     Be: 4, B: 5, C: 6, N: 7, O: 8, Al: 13, Si: 14, Ti: 22, Cr: 24, Fe: 26, Ni: 28, Cu: 29,
     Zn: 30, Ge: 32, Mo: 42, Ag: 47, Sn: 50, Ta: 73, W: 74, Pt: 78, Au: 79, Pb: 82,
   };
-  const API = (new URLSearchParams(location.search).get('api') || 'http://localhost:8001').replace(/\/+$/, '');
+const API = (new URLSearchParams(location.search).get('api') || (location.port === '8050' ? 'http://localhost:8001' : location.origin + '/b')).replace(/\/+$/, '');
 
   const state = { host: '', selected: null, lastDraw: null };
   const profileCache = new Map();
